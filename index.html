@@ -1,7 +1,3 @@
-with open("index.html", "r", encoding="utf-8") as f:
-    src = f.read()
-
-dict_helper = r'''
       const BUILTIN_DICTIONARY = {
         nome: {
           A: ["ANA", "ALICE", "ARTHUR", "AMANDA", "ANTONIO", "AUGUSTO", "ALBERTO", "ANDRE", "ARIANA"],
@@ -277,7 +273,4 @@ new_sugg = """                                      {(isZero || isReview) && sug
 assert old_sugg in src, "old_sugg not found"
 src = src.replace(old_sugg, new_sugg, 1)
 
-with open("index_dict.html", "w", encoding="utf-8") as f:
-    f.write(src)
 
-print("Gerado index_dict.html com dicionário embutido e modo Conferir! Tamanho:", len(src))
