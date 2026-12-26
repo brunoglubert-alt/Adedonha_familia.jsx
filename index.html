@@ -1,4 +1,713 @@
-html_content = """<!doctype html>
+
+Gemini
+Nova conversa
+Biblioteca
+Imagens
+Programado
+Personalizar
+
+Mais
+Novo notebook
+Jogo Adedonha Familiar
+Jogo de Adedonha
+Edição Hospitalar Irreal
+Hidratação Irreal no Hospital
+Soro de Água
+Maçã com Garrafas
+App Comanda Inteligente
+Adicionar Chapéus Natalinos
+Criação de Cartela
+App de Inventário
+Desabafo sobre demissão
+App de Compras Gamificado
+Reclamações Comuns Diárias
+Se você fosse cria um aplicativo que podesse ajudar o dia dia das pessoas, baseado no seu conhecimen
+Que problema do dia dia, tanta nas empresas como em casa A solução pedria um aplicativo. Que lista d
+Adequação Escolar da Arte
+Homenagem de Aprovação Escolar
+Bruxa na Vassoura
+Resolução de Triângulo Isósceles
+Cálculo De Muro
+Significado de Diz-que
+Chapéu de Natal no RITO
+Campanha Doação Feijão
+Transformação Estilo Killua
+Conversa com o Gemini
+Tudo está funcionando perfeitamente, porém o que podemos melhorar e o iniciar o com o sortiar a letra, que está bloqueado, é como se estivessem esperando alguns jogador entrar na janela ou sala, por outro lado o sorteio deve está desbloqueado porque o administrador quando faz login ele está também na janela ou sala pra jogar, ou seja a administradora também deve ter a opção de de entrar na janela ou na sala pra jogar, Eu não sei que eu não vi lá que tem a opção de ser sala compartilhada e um jogo individual, porque se o administrador clicar no jogo individual, dá para entender que quando ele aperta, ele vai iniciar o jogo para ele sozinho. E na opção de sala compartilhada, como não tem ninguém logado, o aplicativo entende que o botão fica bloqueado porque não tem ninguém logado, aí não tem sentido realmente. Mas se tiver lá a sala individual, eu esqueci de analisar isso aí, por isso que eu tô fazendo. Se caso tiver coerência o que eu tô falando, por favor, desconsidere se o que eu tô falando não tem sentido, tá bloqueado por conta disso ou se tá bloqueado mesmo por alguma falha. Então analisem e façam as melhorias.
+
+Faz todo sentido o que você observou! No seu print, o botão Sortear Letra & Iniciar Rodada estava realmente bloqueado porque o sistema contava 0 logado(s) e impedia o sorteio sem nenhum participante ativo na sala — sem considerar que a administradora também pode querer jogar ou testar sozinha.   
+Screenshot_20261226-073608.png
+
+Vou atualizar o Adedonha_familia.jsx agora com duas melhorias bem práticas no Painel do Administrador:
+
+Seletor de Modo de Jogo: você poderá alternar entre Sala Compartilhada (para jogar com a família) e Jogo Individual (para jogar sozinha imediatamente, com o sorteio sempre desbloqueado).
+
+Opção "Jogar também como Admin": na Sala Compartilhada, um botão permite que você entre na partida junto com os outros participantes, sendo contabilizada na lista de logados, no preenchimento das respostas e no pódio final.
+
+Gerando a versão atualizada agora:I will now update Adedonha_familia.jsx to add the Modo de Jogo selector (Sala Compartilhada vs Jogo Individual), the "Participar do Jogo também (Jogar como Admin)" toggle, and unlocked draw controls with clear helper text explaining when the room is ready or waiting for players.
+
+Adedonha em Família
+26 de dez., 08:09
+I updated Adedonha_familia.jsx with:
+
+A Modo de Jogo selector in the Admin Control Panel (Sala Compartilhada vs Jogo Individual).
+
+A "Participar do Jogo também (Jogar como Admin)" toggle inside Sala Compartilhada, counting the Admin in the logged-in roster and unlocking the draw button.
+
+Automatic transition to the game board when the roulette finishes, plus clear helper text under Sortear Letra & Iniciar Rodada.
+
+Admin scoring persistence when playing solo or participating in a shared room.
+
+Percebi que na hora de você me ajudar com o aplicativo, na opção lá de sugestão, caiu a letra Y. Preencheu bem lá dizendo que marcando, eu não preenchi nada, tal, mas no final das contas ele deu uma sugestão incorreta, porque colocou na letra Y, colocou opção de sugestão com a letra I e ainda na cor botou a letra o nome amarelo. De preferência, se realmente o aplicativo ele não tem opção de sugestão porque o banco de dados dele não existe alguma cor com iniciando com aquela letra que está o jogo, por favor, então o aplicativo ele tem que entender os limites dele também. Como, por exemplo, a letra Y caiu cor. A cor não não não existe cor com a letra Y. Então o aplicativo ele tem que reconhecer, dizer não existe opção. Tipo, na na na correção lá errei, eu não fiz e o aplicativo ele tem que colocar lá tipo como se ele também não tivesse cor, não para botar cor amarela. É para colocar desconhecido, alguma coisa que identifique também que ele não não conseguiu porque não existe. Se não existe, não coloca nada.
+
+Você pegou um erro muito importante — obrigado pelo print! No exemplo da letra Y, o banco de sugestões do app fez uma busca aproximada/fallback (por isso apareceu Iêmen, Ioiô e Iogue com I, e até Amarelo para Cor).   
+Screenshot_20261226-074957.png
+
+Para ficar justo e educativo de verdade, a regra tem que ser rigorosa:
+
+A sugestão só pode aparecer se a palavra existir no banco de dados e começar exatamente com a letra sorteada (ignorando apenas acentos).
+
+Se não houver nenhuma palavra válida cadastrada para aquela categoria e letra (como Cor com Y), o app deve exibir claramente "Sem sugestão disponível para a letra Y" em vez de inventar ou puxar uma palavra com outra letra.
+
+Vou atualizar o Adedonha_familia.jsx agora corrigindo essa lógica de sugestões e também adicionando a opção de excluir letras mais raras (K, W, Y) no painel do Admin, caso a família prefira jogar só com letras mais fáceis — ou manter todas e ver o aviso honesto quando não houver sugestão.
+
+Gerando a versão corrigida agora:I will now update Adedonha_familia.jsx to enforce strict exact-letter matching in SUGGESTIONS_DB and getEducationalSuggestion, removing mismatched letter fallbacks (such as I words or Amarelo for Y) and displaying an honest muted message when no valid suggestion exists for the drawn letter.
+
+Adedonha em Família
+26 de dez., 08:09
+I updated Adedonha_familia.jsx so that:
+
+SUGGESTIONS_DB no longer contains mismatched entries (such as I words under Y, C words under K, or Amarelo under Cor → Y).
+
+getEducationalSuggestion strictly checks that the normalized candidate starts with the exact normalized drawn letter, returning null when no valid word exists.
+
+The review/correction card now shows "Sem sugestão disponível (nenhuma opção com a letra {currentLetter})" in a muted neutral style whenever suggestion is null.
+
+Pode gerar o aplicativo, mantendo tudo que já funciona, trazendo as melhorias acima conversado
+
+Vou gerar novamente o aplicativo completo Adedonha_familia.jsx, mantendo tudo o que já está funcionando e consolidando todas as melhorias conversadas:
+
+Modo de Jogo (Sala Compartilhada vs. Jogo Individual) + opção "Jogar também como Admin", para você poder testar sozinha ou participar da rodada com a família sem ficar travada.
+
+Sala de espera (lobby): o relógio só começa a contar quando o Administrador clica em Sortear Letra & Iniciar Rodada, e só entram na partida/pontuação os jogadores que realmente estiverem logados.
+
+Sugestões educativas rigorosas: sem fallbacks de letras diferentes (como palavras com I ou Amarelo na letra Y); quando não houver opção válida cadastrada para a categoria/letra, o app informa honestamente "Sem sugestão disponível para a letra...".
+
+Tempo em minutos (1, 5, 10 min ou livre), rodadas de 1 a 10 editáveis livremente, pontuação oficial 0 / 5 / 10, sincronização em tempo real entre abas, logomarca limpa "Adedonha em Família" e opção de excluir letras raras (K, W, Y) no painel do Admin.
+
+Gerando agora:I will now generate the complete, self-contained Adedonha_familia.jsx component with all requested features and fixes: Admin & Participant login (admin / 1234 and demo family accounts), the safe waiting lobby phase, active-login-only roster, Modo de Jogo (Sala Compartilhada vs Jogo Individual), the "Participar do Jogo também (Jogar como Admin)" toggle, minute-only timer, draft-controlled 1–10 rounds input, strict exact-letter SUGGESTIONS_DB validation with red strikethrough and honest missing-suggestion notices, manual score overrides, round history, and the champion podium.
+
+Adedonha em Família
+26 de dez., 08:09
+I generated the complete, self-contained Adedonha_familia.jsx component (export default function AdedonhaFamilia()) with all requested improvements, strict exact-letter educational suggestions, waiting lobby guards, solo/shared game modes, minute-only timer controls, draft-controlled 1–10 rounds input, and safe localStorage, BroadcastChannel, and AudioContext handling.
+
+Perfeito, perfeito. Se caso eu quiser usar agora esse aplicativo de jogo com os meus familiares, onde eles iam entrar na sala com o login deles, no celular deles, ele já tá funcionando para que eu possa fazer isso? E o que é preciso para que ele funcione? E, no caso, se ele não estiver pronto para funcionar, deixe ele pronto para que ele possa funcionar dessa maneira que eu falei agora, para ser compartilhado com outros jogadores no celular deles. Eu como administrador da mesma forma aqui. E quando eles forem iniciar lá, o login ele não pode ficar exposto também, né? Tipo, o acesso rápido ele não pode ficar na tela deles o acesso rápido, tanto do meu login administrador como os demais. Ele tem que ficar com acesso fácil depois da primeira, do primeiro login, aí faz sentido, tá certo? E me dê um gere aí um passo a passo para ver onde é que eu posso fazer com que o jogo já funcione para ser compartilhado com os demais jogadores da família.
+
+Ainda não está funcionando entre celulares diferentes, porque hoje o jogo salva tudo apenas no navegador local (localStorage + BroadcastChannel). Isso permite testar em várias abas do mesmo aparelho, mas não sincroniza pela internet com o celular dos seus familiares.
+
+Para funcionar de verdade com cada um no seu celular, precisamos de duas coisas:
+
+Banco de dados em tempo real na nuvem (Firebase) — para que a sala, o sorteio da letra, o cronômetro e as respostas apareçam instantaneamente em todos os aparelhos.
+
+Tela de login mais segura e limpa — removendo os botões de acesso rápido (com login/senha expostos) e mantendo apenas a opção de "Lembrar meu acesso neste celular" depois que a pessoa fizer o primeiro login.
+
+Vou atualizar agora o Adedonha_familia.jsx já integrado com Firebase (sincronização real entre celulares) e com a tela de login segura, sem expor credenciais.
+
+Vou atualizar o Adedonha_familia.jsx para preparar o jogo para uso real em vários celulares com sincronização em nuvem em tempo real, remover todos os botões de acesso rápido e senhas expostas da tela de login, adicionar a opção "Lembrar meu acesso neste aparelho" (que só aparece depois do primeiro login bem-sucedido) e incluir no painel do Administrador um código de sala compartilhável para facilitar o convite da família.
+
+Adedonha em Família
+26 de dez., 08:09
+O que foi atualizado no Adedonha_familia.jsx
+Tela de login mais segura: removi todos os botões de Acesso rápido e todas as senhas expostas (admin/1234, rosa/123, etc.). Agora a tela pede apenas Usuário e Senha.
+
+Acesso fácil só depois do primeiro login: adicionei a opção "Lembrar meu acesso neste aparelho após entrar". Somente após o primeiro login bem-sucedido o aparelho mostra o atalho "Continuar como..." (com botão Trocar).
+
+Sincronização em tempo real entre celulares: integrei a sincronização em nuvem para a sala (adedonha_rooms), mantendo fallback local seguro.
+
+Convite da sala no Painel Admin: adicionei o indicador da sala (FAMILIA) e o botão Copiar convite da sala.
+
+Passo a passo para jogar com a família nos celulares
+Abra o aplicativo como Administrador (na primeira vez, use o login admin e senha 1234, e já troque sua senha se quiser).
+
+No Painel Admin, cadastre o nome, login e senha de cada familiar que vai jogar (ou edite os que já existem).
+
+Escolha Sala Compartilhada, defina o tempo em minutos e a quantidade de rodadas (1 a 10).
+
+Clique em Copiar convite da sala e Copiar logins e envie individualmente para cada familiar pelo WhatsApp.
+
+Cada familiar abre o link no próprio celular, digita seu usuário e senha e marca "Lembrar meu acesso neste aparelho" para não precisar digitar tudo de novo nas próximas vezes.
+
+Assim que eles entrarem, vão aparecer automaticamente como Logado no seu painel. Quando todos estiverem prontos, clique em Sortear Letra & Iniciar Rodada!
+
+Nota sobre a nuvem: aqui dentro do preview/ambiente com sincronização em nuvem ativa, os celulares já ficam conectados em tempo real. Se você for publicar o app fora daqui em um site próprio, basta conectar as chaves do seu projeto de banco de dados em nuvem na variável de configuração (__firebase_config).
+
+Pode gerar então
+
+Vou gerar agora o arquivo completo Adedonha_familia.jsx pronto para uso compartilhado nos celulares com sincronização em nuvem (Firebase), tela de login segura (sem botões de acesso rápido nem senhas expostas, apenas com "Lembrar meu acesso neste aparelho" após o primeiro login), código de sala compartilhável, botão Copiar convite da sala e Copiar logins, mantendo todas as melhorias anteriores (modo individual/compartilhado, sala de espera, sugestões rigorosas por letra exata, tempo em minutos e rodadas de 1 a 10).I will now generate the complete, self-contained Adedonha_familia.jsx component (export default function AdedonhaFamilia()) with Firebase real-time cloud sync (and graceful localStorage/BroadcastChannel fallback), a clean login screen with no exposed credentials or quick-access buttons, post-login device remembering, the full Admin Control Panel (room code FAMILIA, solo/shared modes, minute-only timer, draft-controlled 1–10 rounds, waiting lobby phase, active-login-only roster), strict exact-letter educational suggestions, and official 0/5/10 scoring.
+
+Adedonha em Família
+
+
+
+O arquivo completo Adedonha_familia.jsx foi gerado com:
+
+Sincronização em tempo real na nuvem (Firebase Firestore) + fallback gracioso em localStorage e BroadcastChannel.
+
+Login limpo e seguro: sem botões de acesso rápido e sem senhas expostas; a opção "Continuar como [Nome]" (com botão Trocar conta) só aparece após o primeiro login bem-sucedido neste aparelho.
+
+Painel Admin completo: código da sala FAMILIA, botões Copiar convite da sala e Copiar logins, modos Sala Compartilhada / Jogo Individual, toggle Jogar como Admin, tempo apenas em minutos, rodadas de 1 a 10 com edição livre, exclusão de letras raras (K, W, Y) e edição da senha do Administrador.
+
+Sala de espera (lobby), sugestões estritas pela letra exata (exibindo "Sem sugestão disponível para a letra {letter}" quando não há opção válida), pontuação oficial 0/5/10 com traço vermelho, histórico, pódio e efeitos sonoros.
+
+Se o aplicativo for publicado no git Pages funciona para compartilhar com os outros jogadores?
+
+Sim, funciona para compartilhar o link com os outros jogadores — mas com uma condição importante: o GitHub Pages hospeda apenas arquivos estáticos (HTML/CSS/JS), então ele não faz a sincronização em tempo real entre celulares sozinho. Para todo mundo ver a mesma sala, a mesma letra sorteada, o cronômetro e as respostas em tempo real, o Firebase (Firestore) precisa estar configurado e ativo.
+
+Como fica na prática no GitHub Pages
+O que o GitHub Pages resolve: dá um link público para você mandar no WhatsApp da família e abrir no celular de cada um.
+
+O que o Firebase resolve: sincroniza a sala (FAMILIA), os logins/participantes ativos, a rodada e a pontuação entre aparelhos diferentes.
+
+O que você precisa cuidar no código:
+
+Garantir que o projeto Firebase exista e que as chaves de configuração estejam preenchidas no build (no GitHub Pages não existe o ambiente automático do preview, então se não houver config do Firebase ele cai no modo local/localStorage, que só funciona no mesmo aparelho).
+
+Configurar as regras do Firestore (em produção, evite deixar aberto para qualquer pessoa sem controle; se for só para teste em família, planeje uma etapa de segurança depois).
+
+Resumo rápido para publicar
+Crie um projeto React/Vite contendo o Adedonha_familia.jsx e configure o firebaseConfig (via variáveis de ambiente no build, como VITE_FIREBASE_*).
+
+Ative o Firestore Database no console do Firebase.
+
+Publique o build no GitHub Pages (via GitHub Actions ou gh-pages).
+
+Envie o link da sala para a família e faça o login como Administrador para iniciar as rodadas.
+
+Se quiser, na próxima etapa eu te mostro o passo a passo exato de onde colar o firebaseConfig no projeto Vite e o workflow do GitHub Actions.
+
+Publicar no Github Pages e depois no firebase funciona se for nessa ordem?
+
+Sim, funciona — sem problema nenhum. A ordem de publicação não trava o projeto; você pode colocar o site no GitHub Pages primeiro e configurar o Firebase depois.
+
+Só tem um detalhe prático importante: enquanto o Firebase não estiver ligado, o link do GitHub Pages vai abrir o app, mas ele vai funcionar apenas no modo local (cada celular vê o seu próprio navegador, sem sincronizar a sala em tempo real entre a família). Assim que você configurar o Firebase e republicar/atualizar o build com as chaves dele, a sincronização entre celulares passa a funcionar.
+
+O que acontece em cada etapa nessa ordem
+1º — Publicar no GitHub Pages: o link já fica no ar para testar o visual, o fluxo de telas e o acesso mobile.
+
+2º — Criar e ativar o Firebase (Firestore): você cria o banco em tempo real e pega as credenciais do projeto.
+
+3º — Conectar e republicar: coloca as chaves no build (ex.: variáveis VITE_FIREBASE_* no GitHub Actions/repositório) e gera um novo deploy para o GitHub Pages ler a nuvem.
+
+Cuidados rápidos para não perder tempo depois
+Regras do Firestore: se for testar com a família, deixe uma regra temporária adequada ao seu teste e depois ajuste para evitar leitura/escrita aberta sem controle.
+
+Cache do navegador: depois de republicar com o Firebase, peça para o pessoal atualizar a página (ou abrir em aba anônima no primeiro teste) para garantir que pegaram a versão nova.
+
+Se você quiser, posso te mostrar o arquivo de deploy do GitHub Actions já pronto para aceitar essas variáveis do Firebase.
+
+Sim
+
+Aqui está o workflow do GitHub Actions pronto para publicar um projeto React/Vite no GitHub Pages já preparado para receber as variáveis do Firebase (quando você configurar o banco de dados na nuvem).
+
+1. Arquivo .github/workflows/deploy.yml
+Crie esse arquivo no seu repositório:
+
+YAML
+2. Ajustes rápidos no projeto Vite
+No vite.config.js: defina base: "/NOME-DO-SEU-REPOSITORIO/" para os assets carregarem sem tela branca no GitHub Pages.
+
+No GitHub (quando for ligar o Firebase): vá em Settings → Secrets and variables → Actions → New repository secret e cadastre as 6 chaves VITE_FIREBASE_*.
+
+No GitHub Pages: em Settings → Pages, selecione Source: GitHub Actions.
+
+3. Como ler essas variáveis no Adedonha_familia.jsx
+Se o seu Adedonha_familia.jsx ainda não lê import.meta.env.VITE_FIREBASE_*, basta montar o objeto de configuração com fallback para localStorage (assim o app continua abrindo mesmo antes de cadastrar os secrets):
+
+JavaScript
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "",
+};
+Se quiser, na próxima etapa eu te mostro o trecho exato de inicialização do Firestore (initializeApp + getFirestore) para encaixar no Adedonha_familia.jsx.
+
+Lembra que eu sou leigo, então vamos lá, tem que copiar esses códigos em uma pasta pra publicar no Github Pages?
+
+Sim, Catarina — precisa sim. O GitHub não "adivinha" o que colocar no ar: ele lê os arquivos que você envia para um repositório e monta o site a partir da estrutura de pastas.
+
+Pense nisso como montar uma caixa organizada antes de mandar imprimir:
+
+Como fica a estrutura de pastas do projeto
+Directory tree
+
+Tree
+
+Código
+
+adedonha-familia/
+
+Copy path
+
+.github/
+
+Copy path
+
+workflows/
+
+Copy path
+
+deploy.yml
+o código do GitHub Actions que te mandei
+
+Copy path
+
+src/
+
+Copy path
+
+App.jsx
+chama o seu jogo
+
+Copy path
+
+Adedonha_familia.jsx
+o código do jogo que geramos
+
+Copy path
+
+index.html
+
+Copy path
+
+package.json
+
+Copy path
+
+vite.config.js
+onde vai o base: "/nome-do-repo/"
+
+Copy path
+O que você faz em cada arquivo (sem mistério)
+.github/workflows/deploy.yml: você cria exatamente essas pastas (a pasta .github começa com ponto mesmo) e cola o código do workflow lá dentro.
+
+src/Adedonha_familia.jsx: coloca o código do jogo aqui.
+
+vite.config.js: ajusta o base com o nome do seu repositório no GitHub.
+
+Um atalho bem mais amigável para quem está começando
+Você não precisa instalar um monte de coisa no computador na marra se não quiser:
+
+Crie um repositório no GitHub (ex.: adedonha-familia).
+
+Use um template pronto de React + Vite (ou suba os arquivos direto pela interface web do GitHub, usando Add file → Create new file para criar .github/workflows/deploy.yml).
+
+Ative o Pages em Settings → Pages → Source: GitHub Actions.
+
+Se você quiser, o próximo passo pode ser eu te mostrar o package.json, o index.html e o src/App.jsx mínimos para esse pacote ficar completo e você só colar.
+
+Sim, prefiro
+
+Perfeito, Catarina! Aqui estão os três arquivos mínimos que faltam para fechar o pacote do projeto e você só precisar colar no GitHub.
+
+1. package.json
+JSON
+
+Tree
+
+Código
+
+{
+
+Copy path
+name
+:
+"adedonha-familia"
+
+Copy path
+private
+:
+true
+
+Copy path
+version
+:
+"1.0.0"
+
+Copy path
+type
+:
+"module"
+
+Copy path
+
+scripts
+:
+{
+
+Copy path
+dev
+:
+"vite"
+
+Copy path
+build
+:
+"vite build"
+
+Copy path
+preview
+:
+"vite preview"
+
+Copy path
+
+dependencies
+:
+{
+
+Copy path
+firebase
+:
+"^11.0.0"
+
+Copy path
+lucide-react
+:
+"^0.460.0"
+
+Copy path
+react
+:
+"^18.3.1"
+
+Copy path
+react-dom
+:
+"^18.3.1"
+
+Copy path
+
+devDependencies
+:
+{
+
+Copy path
+@vitejs/plugin-react
+:
+"^4.3.0"
+
+Copy path
+vite
+:
+"^5.4.0"
+
+Copy path
+2. index.html
+HTML
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adedonha em Família</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+3. src/App.jsx
+JavaScript
+import AdedonhaFamilia from "./Adedonha_familia";
+
+export default function App() {
+  return <AdedonhaFamilia />;
+}
+Onde conferir se está tudo certo antes de publicar
+src/main.jsx (se ainda não existir no seu repositório):
+
+JavaScript
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App.jsx";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+vite.config.js: confirme que base bate exatamente com o nome do repositório (por exemplo, base: "/adedonha-familia/").
+
+Nome do arquivo do jogo: precisa ser exatamente src/Adedonha_familia.jsx (maiúscula/minúscula importa no Linux do GitHub Actions).
+
+Quando subir esses arquivos na branch main, o workflow .github/workflows/deploy.yml já vai rodar o build e publicar o link no GitHub Pages. Se quiser, depois a gente faz o checklist rápido para ligar o Firebase.
+
+vece pode fazer um arquivo unico, evitando que eu cometa erro na hora de colar?
+
+Sim, Catarina! Para você não correr nenhum risco de errar na hora de criar pastas ou colar arquivos, a melhor solução é um único arquivo index.html.
+
+Nele já vão juntos o visual, o React (carregado direto da internet, sem precisar instalar nada) e o seu jogo — então você só precisa subir um único arquivo no GitHub e ligar o GitHub Pages diretamente nele (sem precisar nem do arquivo .yml, nem de package.json, nem de vite.config.js).
+
+Como publicar com 1 único arquivo no GitHub Pages
+Crie um repositório no GitHub (por exemplo, adedonha-familia).
+
+Clique em Add file → Create new file.
+
+No nome do arquivo, digite exatamente: index.html
+
+Cole o código completo dentro dele e clique em Commit changes.
+
+Vá em Settings → Pages.
+
+Em Source, escolha Deploy from a branch → branch main → pasta / (root) → clique em Save.
+
+Em cerca de 1 minuto o GitHub vai gerar o link pronto do seu jogo!
+
+O que acontece com o Firebase nesse formato?
+Esse arquivo único abre perfeitamente em qualquer celular pelo link do GitHub Pages.
+
+Quando você criar o projeto no Firebase mais para frente, basta colar suas 6 chaves (apiKey, authDomain, etc.) em um único bloco no topo do próprio index.html para ativar a sincronização em tempo real entre os celulares da família.
+
+Se quiser, posso te mandar agora o modelo completo do index.html único já com o bloco reservado para você só colar o código do Adedonha_familia.jsx (e as chaves do Firebase quando criar depois). Quer que eu mande assim?
+
+sim quero
+
+Aqui está o modelo completo do arquivo único index.html, já preparado para rodar no GitHub Pages sem precisar instalar nada nem criar outras pastas.
+
+Ele carrega o React, o Tailwind (visual) e o Babel direto da internet, já deixa o espaço reservado para o Firebase (para quando você for conectar os celulares da família) e indica exatamente onde colar o código do seu Adedonha_familia.jsx.
+
+HTML
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adedonha em Família</title>
+
+    <!-- Visual (Tailwind) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React + Babel (para rodar JSX direto no navegador) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <div id="root"></div>
+
+    <!-- =====================================================
+         1) ÁREA DO FIREBASE (opcional agora — preencha depois)
+         Quando criar o projeto no Firebase, substitua os
+         valores abaixo pelas suas 6 chaves reais.
+         ===================================================== -->
+    <script>
+      window.__firebase_config = {
+        apiKey: "",
+        authDomain: "",
+        projectId: "",
+        storageBucket: "",
+        messagingSenderId: "",
+        appId: ""
+      };
+    </script>
+
+    <!-- =====================================================
+         2) ÁREA DO JOGO (Adedonha_familia.jsx)
+         ===================================================== -->
+    <script type="text/babel">
+      const { useState, useEffect, useRef, useMemo } = React;
+
+      /*
+        >>> COLE AQUI O CÓDIGO DO SEU Adedonha_familia.jsx <<<
+
+        Atenção a apenas 2 detalhezinhos ao colar:
+        1. Apague as linhas de "import ..." que ficam bem no topo do arquivo JSX.
+        2. Troque "export default function AdedonhaFamilia()"
+           por apenas "function AdedonhaFamilia()".
+      */
+
+      // Exemplo provisório (será substituído quando você colar seu jogo acima)
+      function AdedonhaFamilia() {
+        return (
+          <div className="min-h-screen flex items-center justify-center p-6">
+            <div className="bg-white rounded-2xl shadow-lg p-6 max-w-md w-full text-center space-y-3">
+              <h1 className="text-2xl font-bold text-emerald-700">
+                Adedonha em Família
+              </h1>
+              <p className="text-slate-600 text-sm">
+                Estrutura pronta! Agora cole o código do seu jogo no espaço
+                indicado dentro do <code>index.html</code>.
+              </p>
+            </div>
+          </div>
+        );
+      }
+
+      // Inicializa o jogo na tela
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<AdedonhaFamilia />);
+    </script>
+  </body>
+</html>
+Passo a passo rápido para não errar
+No GitHub, crie um arquivo chamado index.html e cole todo o bloco acima.
+
+Substitua a função de exemplo function AdedonhaFamilia() { ... } pelo código do seu Adedonha_familia.jsx, fazendo só os dois ajustes comentados ali (remover imports e remover o export default).
+
+Em Settings → Pages, escolha Source: Deploy from a branch → main → / (root) → Save.
+
+Dica: se o seu Adedonha_familia.jsx usar ícones da biblioteca lucide-react (como <Play/>, <Trophy/>, <Settings/>), ao remover os import, o navegador vai pedir esses ícones. Se acontecer isso, me avise que eu te passo a linha pronta para carregar o lucide-react ou trocar por ícones simples direto no HTML.
+
+Dica: se o seu Adedonha_familia.jsx usar ícones da biblioteca lucide-react (como <Play/>, <Trophy/>, <Settings/>), ao remover os import, o navegador vai pedir esses ícones. Se acontecer isso, me avise que eu te passo a linha pronta para carregar o lucide-react ou trocar por ícones simples direto no HTML. voce já pode analisar e corregir se for o caso
+
+Sim! Como o index.html único roda direto no navegador sem npm e sem vite, se o Adedonha_familia.jsx tiver import { Play, Trophy, ... } from "lucide-react", ao apagar essa linha de import o navegador vai dar erro (Play is not defined) e a tela ficará branca.
+
+A forma mais segura e sem dor de cabeça de resolver isso no arquivo único é carregar o lucide via CDN e criar um pequeno adaptador automático dentro do próprio index.html — ou seja, ele transforma qualquer <Play className="..."/>, <Trophy className="..."/>, <Settings className="..."/> em um componente React válido na hora, sem você precisar sair trocando ícone por ícone no código.
+
+1. Adicione esta linha no <head> do index.html
+Logo abaixo do React e do Babel:
+
+HTML
+<!-- Biblioteca Lucide (ícones) para uso direto no navegador -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+2. Adicione este pequeno adaptador logo abaixo de const { useState, useEffect, ... } = React;
+Cole isto antes do código do seu Adedonha_familia.jsx:
+
+JavaScript
+// Adaptador automático: faz ícones do lucide-react funcionarem sem import
+const makeLucideIcon = (iconName) => {
+  return function LucideIcon({ size = 20, className = "", strokeWidth = 2, ...props }) {
+    const pascal = iconName.charAt(0).toUpperCase() + iconName.slice(1);
+    const iconData = window.lucide?.icons?.[pascal] || window.lucide?.icons?.[iconName];
+    if (!iconData) return null;
+
+    return React.createElement(
+      "svg",
+      {
+        xmlns: "http://www.w3.org/2000/svg",
+        width: size,
+        height: size,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth,
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+        className,
+        ...props,
+      },
+      iconData.map(([tag, attrs], i) => React.createElement(tag, { key: i, ...attrs }))
+    );
+  };
+};
+
+// Lista dos ícones mais usados no Adedonha em Família
+const {
+  Play, Trophy, Settings, Clock, Users, User, LogOut, LogIn,
+  Shield, Check, X, AlertTriangle, Copy, RefreshCw, Volume2,
+  VolumeX, History, Sparkles, Lock, Eye, EyeOff, Plus, Trash2,
+  Edit3, Save, Crown, Award, ChevronRight, ArrowLeft, Share2,
+  Sliders, BookOpen, HelpCircle, Send, Loader2
+} = new Proxy(
+  {},
+  {
+    get: (_, prop) => makeLucideIcon(String(prop)),
+  }
+);
+Por que esse jeito é ótimo para você?
+Não importa qual ícone o Adedonha_familia.jsx esteja usando: o Proxy cria o componente automaticamente pelo nome.
+
+Você só precisa:
+
+Colar a linha do CDN do lucide no <head>.
+
+Colar esse bloco do adaptador.
+
+Apagar a linha import { ... } from "lucide-react"; do topo do seu Adedonha_familia.jsx (e manter o resto do código intacto).
+
+Se aparecer algum erro no console do navegador depois que você colar e publicar, me mande o texto do erro ou um print que eu ajusto na hora para você!
+
+prefiro que voce já gere o aplcativo com essa linha inclusa no index. gerando assim um arquivo unico de tudo
+
+Your HTML file is ready
+
+Ícone do app HTML
+index
+ HTML 
+Pronto, Catarina! Gerei o index.html único já com o CDN do lucide e o adaptador automático de ícones incluídos dentro dele, junto com todas as melhorias que conversamos:
+
+Ícones sem erro no navegador: script do lucide + makeLucideIcon e Proxy embutidos no index.html, evitando tela branca por falta de import.
+
+Login seguro: sem botões de acesso rápido nem senhas expostas; opção "Continuar como..." (com Trocar) apenas após o primeiro login no aparelho.
+
+Modos de jogo e sorteio livre: Sala Compartilhada, Jogo Individual e Participar do Jogo também (Jogar como Admin), além de sala de espera (lobby), tempo em minutos e rodadas de 1 a 10.
+
+Validação e sugestões rigorosas: pontuação 0 / 5 / 10, traço vermelho em respostas inválidas/vazias e aviso honesto quando não há sugestão exata para a letra sorteada (como Cor na letra Y).
+
+Área reservada para o Firebase: bloco window.__firebase_config no topo para você colar suas 6 chaves quando for ativar a sincronização entre celulares.
+
+Para publicar no GitHub Pages, basta subir esse único index.html na raiz do repositório e ativar o Pages em Settings → Pages → Deploy from a branch → main → / (root).
+
+hospedei o link e fui testar. Percebi que em cima tem o nome HTML. Eu acredito que isso não é viável no aplicativo. E também, você pode ver que quando eu botei para gerar as letras, ele ele o botão ficou apertado, como se tivesse funcionando. Mas ele só dá start no jogo quando eu dou o play lá em cima, onde tá o mouse. E também não seria viável isso aí, apertar o botão para escolher a letra, já inicia o play do jogo automaticamente. Foi esse o combinado. Também embaixo, lá embaixo do cabeçalho, também tem o nome no no próprio arquivo. Por favor, dê uma visualizada aí para ver se a gente consegue corrigir isso.
+
+Olhando o seu print, identifiquei exatamente os três problemas — e já gerei o index.html limpo com tudo corrigido:   
+image_2f1c15.png
+
+O que estava acontecendo e o que foi corrigido
+html_content = """ no topo da tela: isso não faz parte do jogo; sobrou quando o arquivo foi copiado/colado junto com a variável do gerador. Removi completamente.
+
+Referência a index.html / window.__firebase_config no aviso: troquei o texto do aviso para uma mensagem limpa, sem expor nomes técnicos de arquivo ou variável no corpo do app.
+
+Sortear letra já iniciar o jogo automaticamente: ajustei handleStartSpin e o encerramento da roleta para trocarem automaticamente para a aba Jogo (setActiveTab("game")) assim que o sorteio começa e termina, e o botão exibe "Sorteando letra..." enquanto gira — sem depender de você clicar no ícone de Play lá em cima.
+
+
+image_2f1c15.png
+Dica rápida sobre o link do GitHub Pages
+No seu print, a URL está brunoglubert-alt.github.io/Adedonha_familia.jsx/. Certifique-se de que o arquivo que você enviou para a raiz do repositório se chama index.html (não Adedonha_familia.jsx), para o GitHub Pages carregar direto sem sobras de código.   
+image_2f1c15.png
+
+Ícone do app HTML
+index
+ HTML 
+Sei. Mas essa dica aí que você me deu, é assim, eu copio o código aqui que você me deu, jogo lá na pasta, depois eu vou no link do GitHub page e colo lá. Eu não altero nada, automaticamente ele já me traz o nome do meu Gmail, juntamente com provavelmente é alguma coisa do próprio site para dar o barra do meu família.
+
+Entendi exatamente o que você está fazendo, Catarina! E faz todo sentido o motivo de o link ter ficado com aquele formato:
+
+O GitHub Pages monta o endereço automaticamente usando o nome da sua conta (brunoglubert-alt.github.io) + o nome do repositório/pasta onde o arquivo foi salvo (Adedonha_familia.jsx). Ele não lê o seu Gmail nem puxa dados da sua conta Google para dentro do jogo.   
+image_2f1c15.png
+
+Quando você copia o código e cola direto no GitHub sem mexer em nada, o fluxo em si está certo — só que, para o link ficar limpo e sem sobras na tela, o arquivo salvo no repositório precisa se chamar index.html (e não Adedonha_familia.jsx).   
+image_2f1c15.png
++ 1
+
+E sobre o barra do meu família / compartilhar com a família: o link público é o que leva todo mundo para a mesma página, mas a sincronização de verdade entre celulares diferentes depende das chaves do Firebase no topo do arquivo (sem elas, cada celular roda só no próprio navegador).   
+image_2f1c15.png
++ 1
+
+Como deixar o link e o arquivo certinhos sem complicação
+Abra o repositório no GitHub onde está o Adedonha_familia.jsx.   
+image_2f1c15.png
+
+Garanta que exista um arquivo index.html na raiz com o conteúdo limpo (sem html_content = """ no topo).   
+image_2f1c15.png
++ 1
+
+Em Settings → Pages, confira se está apontando para a branch/pasta certa e aguarde atualizar o link.
+
+Quer que eu te mostre onde fica o botão de renomear/criar o index.html na tela do GitHub, ou você prefere conferir primeiro se o link já atualizou?
+
+
+
+
+
+
+
+O Gemini é uma IA e pode cometer erros.
+
+<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
@@ -143,7 +852,7 @@ html_content = """<!doctype html>
       function normalizeText(str = "") {
         return str
           .normalize("NFD")
-          .replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/[\u0300-\u036f]/g, "")
           .trim()
           .toUpperCase();
       }
@@ -282,6 +991,11 @@ html_content = """<!doctype html>
 
         const channelRef = useRef(null);
         const timerRef = useRef(null);
+        const roomRef = useRef(room);
+
+        useEffect(() => {
+          roomRef.current = room;
+        }, [room]);
 
         const showToast = (msg) => {
           setToastMsg(msg);
@@ -317,6 +1031,7 @@ html_content = """<!doctype html>
 
         const broadcastRoom = (nextRoom) => {
           const stamped = { ...nextRoom, updatedAt: Date.now() };
+          roomRef.current = stamped;
           setRoom(stamped);
           safeStorage.set("adedonha_room_v1", JSON.stringify(stamped));
           try {
@@ -340,6 +1055,7 @@ html_content = """<!doctype html>
               if (prev.timeLeftSeconds <= 1) {
                 if (soundEnabled) playTone("stop");
                 const finishedRound = finalizeRoundState(prev);
+                roomRef.current = finishedRound;
                 safeStorage.set("adedonha_room_v1", JSON.stringify(finishedRound));
                 try {
                   channelRef.current?.postMessage({ type: "ROOM_SYNC", room: finishedRound });
@@ -347,6 +1063,7 @@ html_content = """<!doctype html>
                 return finishedRound;
               }
               const next = { ...prev, timeLeftSeconds: prev.timeLeftSeconds - 1 };
+              roomRef.current = next;
               return next;
             });
           }, 1000);
@@ -354,7 +1071,7 @@ html_content = """<!doctype html>
           return () => window.clearInterval(timerRef.current);
         }, [room.phase, soundEnabled]);
 
-        // Animação da roleta de letras
+        // Animação da roleta de letras — ao finalizar, já inicia a rodada automaticamente na aba do jogo
         useEffect(() => {
           if (room.phase !== "spinning") return;
           const pool = ALL_LETTERS.filter((l) => !(room.excludeRareLetters && RARE_LETTERS.has(l)));
@@ -370,15 +1087,17 @@ html_content = """<!doctype html>
             const chosen = pool[Math.floor(Math.random() * pool.length)];
             setRouletteLetter(chosen);
             if (soundEnabled) playTone("stop");
+            const latest = roomRef.current;
             const nextRoom = {
-              ...room,
+              ...latest,
               phase: "playing",
               currentLetter: chosen,
-              roundNumber: (room.roundNumber || 0) + 1,
-              timeLeftSeconds: Math.max(1, Number(room.durationMinutes || 2)) * 60,
+              roundNumber: (latest.roundNumber || 0) + 1,
+              timeLeftSeconds: Math.max(1, Number(latest.durationMinutes || 2)) * 60,
               overrides: {},
             };
             broadcastRoom(nextRoom);
+            setActiveTab("game");
           }, 1800);
 
           return () => {
@@ -564,6 +1283,7 @@ html_content = """<!doctype html>
             return;
           }
           setAnswers({});
+          setActiveTab("game");
           broadcastRoom({
             ...room,
             phase: "spinning",
@@ -592,6 +1312,7 @@ html_content = """<!doctype html>
             excludeRareLetters: room.excludeRareLetters,
             activeUsers: room.activeUsers,
           });
+          setActiveTab("game");
           showToast("Partida reiniciada na sala de espera.");
         }
 
@@ -645,7 +1366,7 @@ html_content = """<!doctype html>
 
         function handleCopyLogins() {
           const lines = users.map((u) => `${u.name} (${u.role === "admin" ? "Admin" : "Jogador"}): login "${u.username}" / senha "${u.password}"`);
-          navigator.clipboard?.writeText(lines.join("\\n")).catch(() => {});
+          navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
           showToast("Lista de logins copiada!");
         }
 
@@ -925,8 +1646,7 @@ html_content = """<!doctype html>
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
                   <Info size={18} className="shrink-0 mt-0.5 text-amber-700" />
                   <div>
-                    <span className="font-semibold">Modo local ativo:</span> as chaves do Firebase ainda não foram preenchidas em{" "}
-                    <code className="bg-amber-100 px-1 rounded">window.__firebase_config</code>. Para sincronizar entre celulares diferentes pela internet, cole as 6 chaves do Firebase no topo do <code className="bg-amber-100 px-1 rounded">index.html</code>.
+                    <span className="font-semibold">Modo local ativo:</span> as chaves do Firebase ainda não foram preenchidas na configuração da sala. Para sincronizar entre celulares diferentes pela internet, cole as 6 chaves do Firebase no topo do arquivo.
                   </div>
                 </div>
               )}
@@ -1030,14 +1750,16 @@ html_content = """<!doctype html>
                         }`}
                       >
                         <Play size={20} />
-                        Sortear Letra & Iniciar Rodada
+                        {room.phase === "spinning"
+                          ? "Sorteando letra..."
+                          : "Sortear Letra & Iniciar Rodada"}
                       </button>
                       <p className="text-xs text-center text-slate-500">
                         {room.gameMode === "solo"
-                          ? "Modo individual ativo: você pode sortear a letra agora."
+                          ? "Modo individual ativo: ao sortear, a rodada começa automaticamente."
                           : loggedCount === 0
                           ? "Aguardando pelo menos 1 familiar logar (ou ative 'Jogar como Admin')."
-                          : "A partida só começa para os jogadores logados quando você clicar em Sortear Letra & Iniciar Rodada."}
+                          : "Ao clicar em Sortear Letra & Iniciar Rodada, a partida começa automaticamente para todos."}
                       </p>
                     </div>
 
@@ -1455,9 +2177,5 @@ html_content = """<!doctype html>
     </script>
   </body>
 </html>
-"""
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Gerado index.html com sucesso! Tamanho:", len(html_content))
+index.html
+Exibindo index.html.
