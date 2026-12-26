@@ -1,4 +1,4 @@
-html = r'''<!doctype html>
+<!doctype html>
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
@@ -173,7 +173,7 @@ html = r'''<!doctype html>
         H: { nome: "Helena", cidadePais: "Holanda", animal: "Hipopótamo", fruta: "Hera-fruta", objeto: "Harpa", cor: "Hematita", profissao: "Historiador" },
         I: { nome: "Igor", cidadePais: "Itália", animal: "Iguana", fruta: "Ingá", objeto: "Imã", cor: "Índigo", profissao: "Ilustrador" },
         J: { nome: "Júlia", cidadePais: "Japão", animal: "Jacaré", fruta: "Jambo", objeto: "Jarra", cor: "Jade", profissao: "Jornalista" },
-        K: { nome: "Kevin", cidadePais: "Kuwait", animal: "Kiwi (ave)", fruta: "Kiwi", objeto: "Kart", cor: null, profissao: null },
+        K: { nome: "Kevin", cidadePais: "Quênia", animal: "Coala", fruta: "Kiwi", objeto: "Kart", cor: "Caqui", profissao: "Químico" },
         L: { nome: "Lucas", cidadePais: "Luxemburgo", animal: "Leão", fruta: "Limão", objeto: "Lápis", cor: "Lilás", profissao: "Lixeiro" },
         M: { nome: "Maria", cidadePais: "México", animal: "Macaco", fruta: "Manga", objeto: "Mesa", cor: "Marrom", profissao: "Médico" },
         N: { nome: "Natália", cidadePais: "Noruega", animal: "Naja", fruta: "Nectarina", objeto: "Navio", cor: "Naval", profissao: "Nutricionista" },
@@ -181,13 +181,13 @@ html = r'''<!doctype html>
         P: { nome: "Paula", cidadePais: "Portugal", animal: "Pato", fruta: "Pera", objeto: "Panela", cor: "Prata", profissao: "Professor" },
         Q: { nome: "Quitéria", cidadePais: "Qatar", animal: "Quati", fruta: "Quiabo-fruta", objeto: "Quadro", cor: "Quartzo", profissao: "Químico" },
         R: { nome: "Rafael", cidadePais: "Rússia", animal: "Rato", fruta: "Romã", objeto: "Relógio", cor: "Rosa", profissao: "Roteirista" },
-        S: { nome: "Sofia", cidadePais: "Suécia", animal: "Sapo", fruta: "Seriguela", objeto: "Sofá", cor: "Salmão", profissao: "Soldado" },
+        S: { nome: "Sofia", cidadePais: "Suécia", animal: "Sapo", fruta: "Salada-de-fruta", objeto: "Sofá", cor: "Salmão", profissao: "Soldado" },
         T: { nome: "Tiago", cidadePais: "Turquia", animal: "Tatu", fruta: "Tangerina", objeto: "Telefone", cor: "Turquesa", profissao: "Taxista" },
         U: { nome: "Úrsula", cidadePais: "Uruguai", animal: "Urso", fruta: "Uva", objeto: "Urna", cor: "Uva", profissao: "Urbanista" },
-        V: { nome: "Vitória", cidadePais: "Venezuela", animal: "Vaca", fruta: "Vagem", objeto: "Vaso", cor: "Violeta", profissao: "Veterinário" },
-        W: { nome: "Wesley", cidadePais: "Washington", animal: "Wallaby", fruta: null, objeto: "Webcam", cor: null, profissao: "Webdesigner" },
+        V: { nome: "Vitória", cidadePais: "Venezuela", animal: "Vaca", fruta: "Vanilla", objeto: "Vaso", cor: "Violeta", profissao: "Veterinário" },
+        W: { nome: "Wesley", cidadePais: "País de Gales", animal: "Wallaby", fruta: "Watermelon", objeto: "Webcam", cor: "Wine", profissao: "Webdesigner" },
         X: { nome: "Xuxa", cidadePais: "Xangai", animal: "Ximango", fruta: "Xixá", objeto: "Xícara", cor: "Xadrez", profissao: "Xilogravador" },
-        Y: { nome: "Yara", cidadePais: "Yokohama", animal: "Yak", fruta: "Yuzu", objeto: "Yacht", cor: null, profissao: "Youtuber" },
+        Y: { nome: "Yara", cidadePais: "Iêmen", animal: "Yak", fruta: "Yuzu", objeto: "Yacht", cor: null, profissao: "Yoga-instrutor" },
         Z: { nome: "Zé", cidadePais: "Zâmbia", animal: "Zebra", fruta: "Zimbro", objeto: "Zíper", cor: "Zinco", profissao: "Zelador" },
       };
 
@@ -282,11 +282,6 @@ html = r'''<!doctype html>
 
         const channelRef = useRef(null);
         const timerRef = useRef(null);
-        const roomRef = useRef(room);
-
-        useEffect(() => {
-          roomRef.current = room;
-        }, [room]);
 
         const showToast = (msg) => {
           setToastMsg(msg);
@@ -322,7 +317,6 @@ html = r'''<!doctype html>
 
         const broadcastRoom = (nextRoom) => {
           const stamped = { ...nextRoom, updatedAt: Date.now() };
-          roomRef.current = stamped;
           setRoom(stamped);
           safeStorage.set("adedonha_room_v1", JSON.stringify(stamped));
           try {
@@ -346,7 +340,6 @@ html = r'''<!doctype html>
               if (prev.timeLeftSeconds <= 1) {
                 if (soundEnabled) playTone("stop");
                 const finishedRound = finalizeRoundState(prev);
-                roomRef.current = finishedRound;
                 safeStorage.set("adedonha_room_v1", JSON.stringify(finishedRound));
                 try {
                   channelRef.current?.postMessage({ type: "ROOM_SYNC", room: finishedRound });
@@ -354,7 +347,6 @@ html = r'''<!doctype html>
                 return finishedRound;
               }
               const next = { ...prev, timeLeftSeconds: prev.timeLeftSeconds - 1 };
-              roomRef.current = next;
               return next;
             });
           }, 1000);
@@ -362,7 +354,7 @@ html = r'''<!doctype html>
           return () => window.clearInterval(timerRef.current);
         }, [room.phase, soundEnabled]);
 
-        // Animação da roleta de letras — ao finalizar, já inicia a rodada automaticamente na aba do jogo
+        // Animação da roleta de letras
         useEffect(() => {
           if (room.phase !== "spinning") return;
           const pool = ALL_LETTERS.filter((l) => !(room.excludeRareLetters && RARE_LETTERS.has(l)));
@@ -378,17 +370,15 @@ html = r'''<!doctype html>
             const chosen = pool[Math.floor(Math.random() * pool.length)];
             setRouletteLetter(chosen);
             if (soundEnabled) playTone("stop");
-            const latest = roomRef.current;
             const nextRoom = {
-              ...latest,
+              ...room,
               phase: "playing",
               currentLetter: chosen,
-              roundNumber: (latest.roundNumber || 0) + 1,
-              timeLeftSeconds: Math.max(1, Number(latest.durationMinutes || 2)) * 60,
+              roundNumber: (room.roundNumber || 0) + 1,
+              timeLeftSeconds: Math.max(1, Number(room.durationMinutes || 2)) * 60,
               overrides: {},
             };
             broadcastRoom(nextRoom);
-            setActiveTab("game");
           }, 1800);
 
           return () => {
@@ -405,7 +395,7 @@ html = r'''<!doctype html>
           CATEGORIES.forEach((cat) => {
             const raw = (userAnswers[cat.id] || "").trim();
             const norm = normalizeText(raw);
-            const autoValid = Boolean(raw) && Boolean(target) && norm.startsWith(target);
+            const autoValid = Boolean(raw) && norm.startsWith(target);
             const overrideVal = overrides[cat.id];
             const pts = typeof overrideVal === "number" ? overrideVal : autoValid ? 10 : 0;
             breakdown[cat.id] = { raw, autoValid, pts };
@@ -574,7 +564,6 @@ html = r'''<!doctype html>
             return;
           }
           setAnswers({});
-          setActiveTab("game");
           broadcastRoom({
             ...room,
             phase: "spinning",
@@ -603,7 +592,6 @@ html = r'''<!doctype html>
             excludeRareLetters: room.excludeRareLetters,
             activeUsers: room.activeUsers,
           });
-          setActiveTab("game");
           showToast("Partida reiniciada na sala de espera.");
         }
 
@@ -663,17 +651,13 @@ html = r'''<!doctype html>
 
         function handleOverridePoints(userId, catId, pts) {
           if (!isAdmin) return;
-          const lastHistory = (room.history || [])[room.history.length - 1];
-          const reviewLetter = (room.currentLetter || lastHistory?.letter || rouletteLetter || "").trim().toUpperCase();
-          const userAns = room.submissions?.[userId] || {};
-          const userOverrides = room.overrides?.[userId] || {};
-          const { breakdown } = scoreAnswersForUser(reviewLetter, userAns, userOverrides);
-          const prevPts = breakdown[catId]?.pts ?? 0;
+          const prevUserOverrides = room.overrides?.[userId] || {};
+          const prevPts = typeof prevUserOverrides[catId] === "number" ? prevUserOverrides[catId] : pts;
           const delta = pts - prevPts;
 
           const nextOverrides = {
             ...(room.overrides || {}),
-            [userId]: { ...userOverrides, [catId]: pts },
+            [userId]: { ...prevUserOverrides, [catId]: pts },
           };
           const nextScores = {
             ...(room.scores || {}),
@@ -941,7 +925,8 @@ html = r'''<!doctype html>
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
                   <Info size={18} className="shrink-0 mt-0.5 text-amber-700" />
                   <div>
-                    <span className="font-semibold">Modo local ativo:</span> as chaves do Firebase ainda não foram preenchidas na configuração da sala. Para sincronizar entre celulares diferentes pela internet, cole as 6 chaves do Firebase no topo do arquivo.
+                    <span className="font-semibold">Modo local ativo:</span> as chaves do Firebase ainda não foram preenchidas em{" "}
+                    <code className="bg-amber-100 px-1 rounded">window.__firebase_config</code>. Para sincronizar entre celulares diferentes pela internet, cole as 6 chaves do Firebase no topo do <code className="bg-amber-100 px-1 rounded">index.html</code>.
                   </div>
                 </div>
               )}
@@ -1045,16 +1030,14 @@ html = r'''<!doctype html>
                         }`}
                       >
                         <Play size={20} />
-                        {room.phase === "spinning"
-                          ? "Sorteando letra..."
-                          : "Sortear Letra & Iniciar Rodada"}
+                        Sortear Letra & Iniciar Rodada
                       </button>
                       <p className="text-xs text-center text-slate-500">
                         {room.gameMode === "solo"
-                          ? "Modo individual ativo: ao sortear, a rodada começa automaticamente."
+                          ? "Modo individual ativo: você pode sortear a letra agora."
                           : loggedCount === 0
                           ? "Aguardando pelo menos 1 familiar logar (ou ative 'Jogar como Admin')."
-                          : "Ao clicar em Sortear Letra & Iniciar Rodada, a partida começa automaticamente para todos."}
+                          : "A partida só começa para os jogadores logados quando você clicar em Sortear Letra & Iniciar Rodada."}
                       </p>
                     </div>
 
@@ -1295,107 +1278,102 @@ html = r'''<!doctype html>
                   )}
 
                   {/* Revisão / Correção da rodada com sugestões rigorosas */}
-                  {(room.phase === "review" || room.phase === "finished") && (() => {
-                    const lastHistory = (room.history || [])[room.history.length - 1];
-                    const reviewLetter = (room.currentLetter || lastHistory?.letter || rouletteLetter || "").trim().toUpperCase();
+                  {(room.phase === "review" || room.phase === "finished") && (
+                    <section className="space-y-4">
+                      {effectiveParticipants.map((p) => {
+                        const userAns = room.submissions?.[p.id] || {};
+                        const userOverrides = room.overrides?.[p.id] || {};
+                        const { total, breakdown } = scoreAnswersForUser(
+                          room.currentLetter,
+                          userAns,
+                          userOverrides
+                        );
 
-                    return (
-                      <section className="space-y-4">
-                        {effectiveParticipants.map((p) => {
-                          const userAns = room.submissions?.[p.id] || {};
-                          const userOverrides = room.overrides?.[p.id] || {};
-                          const { total, breakdown } = scoreAnswersForUser(
-                            reviewLetter,
-                            userAns,
-                            userOverrides
-                          );
+                        return (
+                          <div
+                            key={p.id}
+                            className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <h3 className="font-bold text-slate-900">{p.name}</h3>
+                              <span className="text-sm font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                                Total acumulado: {room.scores?.[p.id] || 0} pts (rodada: {total})
+                              </span>
+                            </div>
 
-                          return (
-                            <div
-                              key={p.id}
-                              className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3"
-                            >
-                              <div className="flex items-center justify-between">
-                                <h3 className="font-bold text-slate-900">{p.name}</h3>
-                                <span className="text-sm font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                                  Total acumulado: {room.scores?.[p.id] || 0} pts (rodada: {total})
-                                </span>
-                              </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {CATEGORIES.map((cat) => {
+                                const item = breakdown[cat.id];
+                                const suggestion = getEducationalSuggestion(room.currentLetter, cat.id);
+                                const isZero = item.pts === 0;
 
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {CATEGORIES.map((cat) => {
-                                  const item = breakdown[cat.id];
-                                  const suggestion = getEducationalSuggestion(reviewLetter, cat.id);
-                                  const isZero = item.pts === 0;
-
-                                  return (
-                                    <div
-                                      key={cat.id}
-                                      className="rounded-2xl border border-slate-200 p-3.5 space-y-1.5 bg-slate-50/50"
-                                    >
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                                          {cat.label}
-                                        </span>
-                                        <span
-                                          className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                                            item.pts === 10
-                                              ? "bg-emerald-100 text-emerald-800"
-                                              : item.pts === 5
-                                              ? "bg-amber-100 text-amber-800"
-                                              : "bg-rose-100 text-rose-700"
-                                          }`}
-                                        >
-                                          {isZero ? "Inválida/Vazia" : "Válida"} • {item.pts} pts
-                                        </span>
-                                      </div>
-
-                                      <p
-                                        className={`text-sm font-semibold ${
-                                          isZero ? "line-through text-rose-600" : "text-slate-900"
+                                return (
+                                  <div
+                                    key={cat.id}
+                                    className="rounded-2xl border border-slate-200 p-3.5 space-y-1.5 bg-slate-50/50"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                        {cat.label}
+                                      </span>
+                                      <span
+                                        className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                                          item.pts === 10
+                                            ? "bg-emerald-100 text-emerald-800"
+                                            : item.pts === 5
+                                            ? "bg-amber-100 text-amber-800"
+                                            : "bg-rose-100 text-rose-700"
                                         }`}
                                       >
-                                        {item.raw || "(sem resposta)"}
-                                      </p>
-
-                                      {suggestion ? (
-                                        <p className="text-xs text-emerald-700 font-medium flex items-center gap-1">
-                                          <BookOpen size={13} /> Sugestão para aprender: <span className="font-bold">{suggestion}</span>
-                                        </p>
-                                      ) : (
-                                        <p className="text-xs text-slate-500 italic">
-                                          Sem sugestão disponível (nenhuma opção cadastrada com a letra {reviewLetter || "—"})
-                                        </p>
-                                      )}
-
-                                      {isAdmin && (
-                                        <div className="pt-1.5 flex gap-1.5">
-                                          {[0, 5, 10].map((pts) => (
-                                            <button
-                                              key={pts}
-                                              type="button"
-                                              onClick={() => handleOverridePoints(p.id, cat.id, pts)}
-                                              className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                                                item.pts === pts
-                                                  ? "bg-slate-900 text-white border-slate-900"
-                                                  : "bg-white text-slate-700 border-slate-200"
-                                              }`}
-                                            >
-                                              {pts} pts
-                                            </button>
-                                          ))}
-                                        </div>
-                                      )}
+                                        {isZero ? "Inválida/Vazia" : "Válida"} • {item.pts} pts
+                                      </span>
                                     </div>
-                                  );
-                                })}
-                              </div>
+
+                                    <p
+                                      className={`text-sm font-semibold ${
+                                        isZero ? "line-through text-rose-600" : "text-slate-900"
+                                      }`}
+                                    >
+                                      {item.raw || "(sem resposta)"}
+                                    </p>
+
+                                    {suggestion ? (
+                                      <p className="text-xs text-emerald-700 flex items-center gap-1">
+                                        <BookOpen size={13} /> Sugestão: {suggestion}
+                                      </p>
+                                    ) : (
+                                      <p className="text-xs text-slate-400 italic">
+                                        Sem sugestão disponível (nenhuma opção com a letra {room.currentLetter || "—"})
+                                      </p>
+                                    )}
+
+                                    {isAdmin && (
+                                      <div className="pt-1.5 flex gap-1.5">
+                                        {[0, 5, 10].map((pts) => (
+                                          <button
+                                            key={pts}
+                                            type="button"
+                                            onClick={() => handleOverridePoints(p.id, cat.id, pts)}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                              item.pts === pts
+                                                ? "bg-slate-900 text-white border-slate-900"
+                                                : "bg-white text-slate-700 border-slate-200"
+                                            }`}
+                                          >
+                                            {pts} pts
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
-                          );
-                        })}
-                      </section>
-                    );
-                  })()}
+                          </div>
+                        );
+                      })}
+                    </section>
+                  )}
                 </div>
               )}
 
@@ -1477,9 +1455,3 @@ html = r'''<!doctype html>
     </script>
   </body>
 </html>
-'''
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html.lstrip())
-
-print("Arquivo index.html limpo gerado com sucesso! Tamanho:", len(html.lstrip()))
