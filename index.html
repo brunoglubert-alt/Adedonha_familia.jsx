@@ -356,7 +356,13 @@
       }
 
       function normalizeText(str = "") {
-        return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+        return String(str)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-zA-Z0-9\s]/g, "")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toUpperCase();
       }
 
       const AVATAR_OPTIONS = [
@@ -746,7 +752,7 @@
             I: ["ITALIA", "ISLANDIA", "INDIA", "IRLANDA", "ISRAEL"],
             J: ["JAPAO", "JAMAICA", "JOINVILLE", "JOAO PESSOA"],
             K: ["KUWAIT", "KYOTO", "KIEV", "KIGALI"],
-            L: ["LUXEMBURGO", "LIBANO", "LISBOA", "LONDRES", "LIMA"],
+            L: ["LUXEMBURGO", "LIBANO", "LISBOA", "LONDRES", "LIMA", "LONDRINA"],
             M: ["MEXICO", "MARROCOS", "MANAUS", "MADRI", "MACEIO", "MILAO"],
             N: ["NORUEGA", "NEPAL", "NATAL", "NIGERIA", "NAIROBI"],
             O: ["OMA", "OSLO", "OLINDA", "OTTAWA"],
@@ -910,13 +916,64 @@
           if (!clean || !target) return { valid: false, reason: "Vazia" };
           const norm = normalizeText(clean);
           const lettersOnly = norm.replace(/[^A-Z]/g, "");
-          if (lettersOnly.length < 2) return { valid: false, reason: "Incompleta" };
           if (!norm.startsWith(target)) return { valid: false, reason: "Letra errada" };
           if (/^(.)\1+$/.test(lettersOnly)) return { valid: false, reason: "Inválida" };
+
           const dictList = BUILTIN_DICTIONARY[categoryId]?.[target] || [];
           const inDict = dictList.some((entry) => normalizeText(entry) === norm);
           if (inDict) return { valid: true, reason: "Dicionário" };
-          return { valid: false, reason: "Fora do dicionário" };
+
+          // Exige pelo menos 3 letras e vogal para evitar trechos soltos ("Li", "Lu") ou digitação aleatória
+          if (lettersOnly.length < 3) return { valid: false, reason: "Incompleta" };
+          if (!/[AEIOUY]/.test(lettersOnly)) return { valid: false, reason: "Inválida" };
+
+          // Palavra completa válida fora do dicionário curto (ex.: Londrina) é aceita e pode ser revisada pelo Admin
+          return { valid: true, reason: "Aceita" };
+        }
+
+        function computeRoundBreakdown(roomState, letter) {
+          const participants = getEffectiveParticipantsSafe(roomState);
+          const submissions = roomState.submissions || {};
+          const overrides = roomState.overrides || {};
+          const target = normalizeText(letter).slice(0, 1);
+
+          const countsByCat = {};
+          CATEGORIES.forEach((cat) => {
+            countsByCat[cat.id] = {};
+            participants.forEach((p) => {
+              const raw = (submissions[p.id]?.[cat.id] || "").trim();
+              const check = checkAnswerStrict(raw, cat.id, target);
+              if (check.valid) {
+                const key = normalizeText(raw);
+                countsByCat[cat.id][key] = (countsByCat[cat.id][key] || 0) + 1;
+              }
+            });
+          });
+
+          const byUser = {};
+          participants.forEach((p) => {
+            const userAns = submissions[p.id] || {};
+            const userOverrides = overrides[p.id] || {};
+            const breakdown = {};
+            let total = 0;
+
+            CATEGORIES.forEach((cat) => {
+              const raw = (userAns[cat.id] || "").trim();
+              const check = checkAnswerStrict(raw, cat.id, target);
+              const key = normalizeText(raw);
+              const isRepeated = check.valid && (countsByCat[cat.id][key] || 0) > 1;
+              const autoPts = !check.valid ? 0 : isRepeated ? 5 : 10;
+              const overrideVal = userOverrides[cat.id];
+              const pts = typeof overrideVal === "number" ? overrideVal : autoPts;
+
+              breakdown[cat.id] = { raw, autoValid: check.valid, isRepeated, reason: check.reason, pts };
+              total += pts;
+            });
+
+            byUser[p.id] = { total, breakdown };
+          });
+
+          return byUser;
         }
 
         function scoreAnswersForUser(letter, userAnswers = {}, overrides = {}) {
@@ -935,12 +992,11 @@
 
         function finalizeRoundState(currentRoom) {
           const participants = getEffectiveParticipants(currentRoom);
+          const computed = computeRoundBreakdown(currentRoom, currentRoom.currentLetter);
           const nextScores = { ...(currentRoom.scores || {}) };
           const roundSummary = [];
           participants.forEach((p) => {
-            const userAns = currentRoom.submissions?.[p.id] || {};
-            const userOverrides = currentRoom.overrides?.[p.id] || {};
-            const { total, breakdown } = scoreAnswersForUser(currentRoom.currentLetter, userAns, userOverrides);
+            const { total, breakdown } = computed[p.id] || { total: 0, breakdown: {} };
             nextScores[p.id] = (nextScores[p.id] || 0) + total;
             roundSummary.push({ userId: p.id, name: p.name, avatar: p.avatar || "adult_alt", total, breakdown });
           });
@@ -1179,10 +1235,10 @@
           if (!isAdmin) return;
           const lastHistory = (room.history || [])[room.history.length - 1];
           const reviewLetter = (room.currentLetter || lastHistory?.letter || rouletteLetter || "").trim().toUpperCase();
-          const userAns = room.submissions?.[userId] || {};
           const userOverrides = room.overrides?.[userId] || {};
-          const { breakdown } = scoreAnswersForUser(reviewLetter, userAns, userOverrides);
-          const delta = pts - (breakdown[catId]?.pts ?? 0);
+          const computed = computeRoundBreakdown(room, reviewLetter);
+          const prevPts = computed[userId]?.breakdown?.[catId]?.pts ?? 0;
+          const delta = pts - prevPts;
           broadcastRoom({
             ...room,
             overrides: { ...(room.overrides || {}), [userId]: { ...userOverrides, [catId]: pts } },
@@ -1565,12 +1621,11 @@
                   {(room.phase === "review" || room.phase === "finished") && (() => {
                     const lastHistory = (room.history || [])[room.history.length - 1];
                     const reviewLetter = (room.currentLetter || lastHistory?.letter || rouletteLetter || "").trim().toUpperCase();
+                    const computed = computeRoundBreakdown(room, reviewLetter);
                     return (
                       <section className="space-y-4">
                         {effectiveParticipants.map((p) => {
-                          const userAns = room.submissions?.[p.id] || {};
-                          const userOverrides = room.overrides?.[p.id] || {};
-                          const { total, breakdown } = scoreAnswersForUser(reviewLetter, userAns, userOverrides);
+                          const { total, breakdown } = computed[p.id] || { total: 0, breakdown: {} };
                           return (
                             <div key={p.id} className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
                               <div className="flex items-center justify-between">
@@ -1587,7 +1642,7 @@
                                       <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-bold uppercase tracking-wider text-slate-600">{cat.label}</span>
                                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${item.pts === 10 ? "bg-emerald-100 text-emerald-800" : item.pts === 5 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"}`}>
-                                          {isZero ? "Inválida/Vazia" : "Válida"} • {item.pts} pts
+                                          {item.pts === 10 ? "Única" : item.pts === 5 ? "Repetida" : (item.reason || "Inválida/Vazia")} • {item.pts} pts
                                         </span>
                                       </div>
                                       <p className={`text-sm font-semibold ${isZero ? "line-through text-rose-600" : "text-slate-900"}`}>{item.raw || "(sem resposta)"}</p>
