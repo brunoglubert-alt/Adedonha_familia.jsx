@@ -13,7 +13,7 @@
 
     <!-- React + Babel (para rodar JSX direto no navegador) -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
@@ -164,7 +164,7 @@
         Play, Trophy, Clock, Users, User, LogOut, LogIn,
         Shield, Copy, Volume2, VolumeX, History, Sparkles, Lock, Eye, EyeOff,
         Plus, Share2, Sliders, BookOpen, Radio, KeyRound,
-        CheckCircle2, RotateCcw, UserCheck, Info, AlertTriangle
+        CheckCircle2, RotateCcw, UserCheck, Info, AlertTriangle, Trash2
       } = new Proxy(
         {},
         {
@@ -238,6 +238,29 @@
           .toUpperCase();
       }
 
+      // Avatares familiares e animais (escolha livre pelo usuário/admin)
+      const AVATAR_OPTIONS = [
+        { id: "grandma", emoji: "👵", label: "Vovó", group: "familia" },
+        { id: "grandpa", emoji: "👴", label: "Vovô", group: "familia" },
+        { id: "child", emoji: "🧒", label: "Criança", group: "familia" },
+        { id: "female", emoji: "👩", label: "Feminino", group: "familia" },
+        { id: "male", emoji: "👨", label: "Masculino", group: "familia" },
+        { id: "adult_alt", emoji: "🧑", label: "Adulto", group: "familia" },
+        { id: "siblings", emoji: "👫", label: "Irmãos", group: "familia" },
+        { id: "wolf", emoji: "🐺", label: "Lobo", group: "animais" },
+        { id: "rabbit", emoji: "🐰", label: "Coelho", group: "animais" },
+        { id: "cat", emoji: "🐱", label: "Gato", group: "animais" },
+        { id: "dog", emoji: "🐶", label: "Cachorro", group: "animais" },
+        { id: "elephant", emoji: "🐘", label: "Elefante", group: "animais" },
+        { id: "fox", emoji: "🦊", label: "Raposa", group: "animais" },
+        { id: "bear", emoji: "🐻", label: "Urso", group: "animais" },
+        { id: "owl", emoji: "🦉", label: "Coruja", group: "animais" },
+      ];
+
+      function getAvatarEmoji(avatarId) {
+        return AVATAR_OPTIONS.find((a) => a.id === avatarId)?.emoji || "🧑";
+      }
+
       const CATEGORIES = [
         { id: "nome", label: "Nome" },
         { id: "cidadePais", label: "Cidade ou País" },
@@ -292,10 +315,10 @@
       }
 
       const DEFAULT_USERS = [
-        { id: "admin", name: "Administrador", username: "admin", password: "1234", role: "admin" },
-        { id: "p1", name: "Rosa", username: "rosa", password: "123", role: "player" },
-        { id: "p2", name: "Gilmário", username: "gilmario", password: "123", role: "player" },
-        { id: "p3", name: "Catarina", username: "catarina", password: "123", role: "player" },
+        { id: "admin", name: "Administrador", username: "admin", password: "1234", role: "admin", avatar: "adult_alt" },
+        { id: "p1", name: "Rosa", username: "rosa", password: "123", role: "player", avatar: "grandma" },
+        { id: "p2", name: "Gilmário", username: "gilmario", password: "123", role: "player", avatar: "male" },
+        { id: "p3", name: "Catarina", username: "catarina", password: "123", role: "player", avatar: "female" },
       ];
 
       function createInitialRoomState() {
@@ -319,13 +342,34 @@
         };
       }
 
+      function mergeUsersList(incomingUsers) {
+        const list = Array.isArray(incomingUsers) ? incomingUsers : [];
+        const byId = new Map();
+        DEFAULT_USERS.forEach((u) => byId.set(u.id, { ...u }));
+        list.forEach((u) => {
+          if (!u || !u.id) return;
+          const prev = byId.get(u.id) || {};
+          byId.set(u.id, { ...prev, ...u, avatar: u.avatar || prev.avatar || "adult_alt" });
+        });
+        return Array.from(byId.values());
+      }
+
       function AdedonhaFamilia() {
+        const isInviteLink = useMemo(() => {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            return params.get("convite") === "1" || params.get("role") === "guest";
+          } catch {
+            return false;
+          }
+        }, []);
+
         const [users, setUsers] = useState(() => {
           try {
             const saved = safeStorage.get("adedonha_users_v1");
             if (saved) {
               const parsed = JSON.parse(saved);
-              if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+              if (Array.isArray(parsed) && parsed.length > 0) return mergeUsersList(parsed);
             }
           } catch {}
           return DEFAULT_USERS;
@@ -333,6 +377,7 @@
 
         const [currentUser, setCurrentUser] = useState(null);
         const [rememberedUser, setRememberedUser] = useState(() => {
+          if (isInviteLink) return null;
           try {
             const saved = safeStorage.get("adedonha_remembered_user_v1");
             return saved ? JSON.parse(saved) : null;
@@ -343,10 +388,11 @@
 
         const [loginUsername, setLoginUsername] = useState("");
         const [loginPassword, setLoginPassword] = useState("");
+        const [loginAvatar, setLoginAvatar] = useState("cat");
         const [showPassword, setShowPassword] = useState(false);
-        const [rememberMeOnLogin, setRememberMeOnLogin] = useState(true);
+        const [rememberMeOnLogin, setRememberMeOnLogin] = useState(!isInviteLink);
         const [loginError, setLoginError] = useState("");
-        const [forceFullLogin, setForceFullLogin] = useState(false);
+        const [forceFullLogin, setForceFullLogin] = useState(isInviteLink);
 
         const [room, setRoom] = useState(() => {
           try {
@@ -367,6 +413,7 @@
         const [newPlayerName, setNewPlayerName] = useState("");
         const [newPlayerUsername, setNewPlayerUsername] = useState("");
         const [newPlayerPassword, setNewPlayerPassword] = useState("");
+        const [newPlayerAvatar, setNewPlayerAvatar] = useState("rabbit");
         const [newAdminPassword, setNewAdminPassword] = useState("");
 
         const channelRef = useRef(null);
@@ -388,11 +435,11 @@
           showToast._t = window.setTimeout(() => setToastMsg(""), 2800);
         };
 
-        // Sincronização local + Cloud Firestore em tempo real
         useEffect(() => {
           safeStorage.set("adedonha_users_v1", JSON.stringify(users));
         }, [users]);
 
+        // Sincronização local + Cloud Firestore em tempo real
         useEffect(() => {
           let unsubRoom = () => {};
           let unsubUsers = () => {};
@@ -426,7 +473,7 @@
 
             unsubUsers = cloud.subscribeUsers((remoteUsers) => {
               if (Array.isArray(remoteUsers) && remoteUsers.length > 0) {
-                setUsers(remoteUsers);
+                setUsers(mergeUsersList(remoteUsers));
               }
             });
           };
@@ -481,10 +528,11 @@
         };
 
         const persistUsers = (nextUsers) => {
-          setUsers(nextUsers);
-          safeStorage.set("adedonha_users_v1", JSON.stringify(nextUsers));
+          const merged = mergeUsersList(nextUsers);
+          setUsers(merged);
+          safeStorage.set("adedonha_users_v1", JSON.stringify(merged));
           if (window.__adedonhaCloud?.enabled) {
-            window.__adedonhaCloud.saveUsers(nextUsers);
+            window.__adedonhaCloud.saveUsers(merged);
           }
         };
 
@@ -588,6 +636,7 @@
             roundSummary.push({
               userId: p.id,
               name: p.name,
+              avatar: p.avatar || "adult_alt",
               total,
               breakdown,
             });
@@ -645,26 +694,46 @@
 
         const firebaseConfigured = Boolean(window.__firebase_config?.projectId);
 
-        function completeLogin(user, shouldRemember) {
-          setCurrentUser(user);
+        function completeLogin(user, shouldRemember, chosenAvatar) {
+          const finalAvatar = chosenAvatar || user.avatar || "adult_alt";
+          const updatedUser = { ...user, avatar: finalAvatar };
+
+          if (updatedUser.avatar !== user.avatar) {
+            persistUsers(users.map((u) => (u.id === user.id ? updatedUser : u)));
+          }
+
+          setCurrentUser(updatedUser);
           setLoginError("");
           setForceFullLogin(false);
           setActiveTab("game");
 
           if (shouldRemember) {
-            const mem = { id: user.id, name: user.name, username: user.username, role: user.role };
+            const mem = {
+              id: updatedUser.id,
+              name: updatedUser.name,
+              username: updatedUser.username,
+              role: updatedUser.role,
+              avatar: finalAvatar,
+            };
             setRememberedUser(mem);
             safeStorage.set("adedonha_remembered_user_v1", JSON.stringify(mem));
           }
 
           const latestRoom = roomRef.current || room;
-          const exists = (latestRoom.activeUsers || []).some((u) => u.id === user.id);
+          const entry = {
+            id: updatedUser.id,
+            name: updatedUser.name,
+            username: updatedUser.username,
+            role: updatedUser.role,
+            avatar: finalAvatar,
+          };
+          const exists = (latestRoom.activeUsers || []).some((u) => u.id === updatedUser.id);
           const nextActive = exists
-            ? latestRoom.activeUsers
-            : [...(latestRoom.activeUsers || []), { id: user.id, name: user.name, username: user.username, role: user.role }];
+            ? (latestRoom.activeUsers || []).map((u) => (u.id === updatedUser.id ? entry : u))
+            : [...(latestRoom.activeUsers || []), entry];
 
           const nextScores = { ...(latestRoom.scores || {}) };
-          if (typeof nextScores[user.id] !== "number") nextScores[user.id] = 0;
+          if (typeof nextScores[updatedUser.id] !== "number") nextScores[updatedUser.id] = 0;
 
           broadcastRoom({
             ...latestRoom,
@@ -672,7 +741,7 @@
             scores: nextScores,
           });
           if (soundEnabled) playTone("click");
-          showToast(`Bem-vindo(a), ${user.name}!`);
+          showToast(`Bem-vindo(a), ${updatedUser.name}!`);
         }
 
         function handleLoginSubmit(e) {
@@ -689,7 +758,7 @@
           }
           setLoginUsername("");
           setLoginPassword("");
-          completeLogin(found, rememberMeOnLogin);
+          completeLogin(found, rememberMeOnLogin, loginAvatar);
         }
 
         function handleContinueRemembered() {
@@ -699,7 +768,27 @@
             setForceFullLogin(true);
             return;
           }
-          completeLogin(found, true);
+          completeLogin(found, true, rememberedUser.avatar || found.avatar);
+        }
+
+        function handleChangeMyAvatar(avatarId) {
+          if (!currentUser) return;
+          const updated = { ...currentUser, avatar: avatarId };
+          setCurrentUser(updated);
+          persistUsers(users.map((u) => (u.id === currentUser.id ? updated : u)));
+
+          if (rememberedUser?.id === currentUser.id) {
+            const mem = { ...rememberedUser, avatar: avatarId };
+            setRememberedUser(mem);
+            safeStorage.set("adedonha_remembered_user_v1", JSON.stringify(mem));
+          }
+
+          const latestRoom = roomRef.current || room;
+          const nextActive = (latestRoom.activeUsers || []).map((u) =>
+            u.id === currentUser.id ? { ...u, avatar: avatarId } : u
+          );
+          broadcastRoom({ ...latestRoom, activeUsers: nextActive });
+          showToast("Ícone atualizado!");
         }
 
         function handleLogout() {
@@ -782,7 +871,7 @@
           if (!newPlayerName.trim() || !newPlayerUsername.trim() || !newPlayerPassword.trim()) return;
           const uLower = newPlayerUsername.trim().toLowerCase();
           if (users.some((u) => u.username.toLowerCase() === uLower)) {
-            showToast("Esse login já existe.");
+            showToast("Esse cadastro já existe na relação de participantes.");
             return;
           }
           const created = {
@@ -791,13 +880,37 @@
             username: uLower,
             password: newPlayerPassword.trim(),
             role: "player",
+            avatar: newPlayerAvatar || "rabbit",
           };
           const nextUsers = [...users, created];
           persistUsers(nextUsers);
           setNewPlayerName("");
           setNewPlayerUsername("");
           setNewPlayerPassword("");
-          showToast(`Jogador ${created.name} cadastrado.`);
+          showToast(`Participante ${created.name} cadastrado.`);
+        }
+
+        function handleUpdateUserAvatar(userId, avatarId) {
+          const nextUsers = users.map((u) => (u.id === userId ? { ...u, avatar: avatarId } : u));
+          persistUsers(nextUsers);
+          const latestRoom = roomRef.current || room;
+          const nextActive = (latestRoom.activeUsers || []).map((u) =>
+            u.id === userId ? { ...u, avatar: avatarId } : u
+          );
+          broadcastRoom({ ...latestRoom, activeUsers: nextActive });
+          if (currentUser?.id === userId) {
+            setCurrentUser({ ...currentUser, avatar: avatarId });
+          }
+        }
+
+        function handleRemoveUser(userId) {
+          if (userId === "admin") return;
+          const nextUsers = users.filter((u) => u.id !== userId);
+          persistUsers(nextUsers);
+          const latestRoom = roomRef.current || room;
+          const nextActive = (latestRoom.activeUsers || []).filter((u) => u.id !== userId);
+          broadcastRoom({ ...latestRoom, activeUsers: nextActive });
+          showToast("Participante removido.");
         }
 
         function handleUpdateAdminPassword(e) {
@@ -814,14 +927,26 @@
           showToast("Senha do Administrador atualizada.");
         }
 
+        function getGuestInviteUrl() {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("convite", "1");
+            url.searchParams.set("role", "guest");
+            return url.toString();
+          } catch {
+            return window.location.href;
+          }
+        }
+
         function handleCopyInvite() {
-          const text = `Adedonha em Família — Sala: ${room.roomCode} | Acesse o link do jogo e entre com seu usuário e senha.`;
+          const inviteUrl = getGuestInviteUrl();
+          const text = `Adedonha em Família — Sala: ${room.roomCode}\nLink para convidados (sem atalho de admin): ${inviteUrl}\nEntre com seu usuário e senha.`;
           navigator.clipboard?.writeText(text).catch(() => {});
-          showToast("Convite da sala copiado!");
+          showToast("Link de convite para convidados copiado!");
         }
 
         function handleCopyLogins() {
-          const lines = users.map((u) => `${u.name} (${u.role === "admin" ? "Admin" : "Jogador"}): login "${u.username}" / senha "${u.password}"`);
+          const lines = users.map((u) => `${getAvatarEmoji(u.avatar)} ${u.name} (${u.role === "admin" ? "Admin" : "Jogador"}): login "${u.username}" / senha "${u.password}"`);
           navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
           showToast("Lista de logins copiada!");
         }
@@ -862,14 +987,16 @@
             ? "Conectando nuvem..."
             : "Modo local";
 
-        // Tela de Login segura
+        // Tela de Login: em convite (?convite=1) nunca mostra atalho automático de Admin
         if (!currentUser) {
+          const showSavedShortcut = rememberedUser && !forceFullLogin && !isInviteLink;
+
           return (
             <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-amber-50 to-orange-50 flex items-center justify-center p-4">
               <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-100 p-6 space-y-5">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow">
-                    <Sparkles size={24} />
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow text-2xl">
+                    {getAvatarEmoji(loginAvatar)}
                   </div>
                   <div>
                     <h1 className="text-xl font-bold text-slate-900">Adedonha em Família</h1>
@@ -880,15 +1007,24 @@
                   </div>
                 </div>
 
-                {rememberedUser && !forceFullLogin ? (
+                {isInviteLink && (
+                  <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900">
+                    Link de convite para convidados: digite seu usuário e senha para entrar.
+                  </div>
+                )}
+
+                {showSavedShortcut ? (
                   <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">
-                          Acesso salvo neste aparelho
-                        </p>
-                        <p className="text-base font-bold text-slate-900">{rememberedUser.name}</p>
-                        <p className="text-xs text-slate-500">@{rememberedUser.username}</p>
+                      <div className="flex items-center gap-3">
+                        <span className="text-3xl">{getAvatarEmoji(rememberedUser.avatar)}</span>
+                        <div>
+                          <p className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">
+                            Acesso salvo neste aparelho
+                          </p>
+                          <p className="text-base font-bold text-slate-900">{rememberedUser.name}</p>
+                          <p className="text-xs text-slate-500">@{rememberedUser.username}</p>
+                        </div>
                       </div>
                       <UserCheck className="text-emerald-600" size={24} />
                     </div>
@@ -920,7 +1056,7 @@
                           type="text"
                           value={loginUsername}
                           onChange={(e) => setLoginUsername(e.target.value)}
-                          placeholder="Digite seu usuário"
+                          placeholder="Digite seu usuário (ex.: catarina, rosa, admin)"
                           autoComplete="username"
                           className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                           required
@@ -952,6 +1088,31 @@
                       </div>
                     </div>
 
+                    {/* Seletor de ícone (família e animais) */}
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+                        Escolha seu ícone (família ou animais)
+                      </label>
+                      <div className="grid grid-cols-5 gap-1.5 max-h-28 overflow-y-auto p-2 rounded-2xl border border-slate-200 bg-slate-50">
+                        {AVATAR_OPTIONS.map((av) => (
+                          <button
+                            key={av.id}
+                            type="button"
+                            onClick={() => setLoginAvatar(av.id)}
+                            title={av.label}
+                            className={`py-1.5 rounded-xl text-xl flex flex-col items-center border transition ${
+                              loginAvatar === av.id
+                                ? "bg-emerald-100 border-emerald-600 shadow-sm"
+                                : "bg-white border-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            <span>{av.emoji}</span>
+                            <span className="text-[9px] text-slate-600 font-medium">{av.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -977,7 +1138,7 @@
                       Entrar na sala
                     </button>
 
-                    {rememberedUser && (
+                    {rememberedUser && !isInviteLink && (
                       <button
                         type="button"
                         onClick={() => setForceFullLogin(false)}
@@ -1021,8 +1182,8 @@
             <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
               <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
-                    <Sparkles size={20} />
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm text-xl">
+                    {getAvatarEmoji(currentUser.avatar)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -1119,6 +1280,57 @@
                 </div>
               )}
 
+              {/* Relação visível de participantes ativos + troca rápida do meu ícone */}
+              <section className="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users size={18} className="text-emerald-600" />
+                    <h2 className="text-sm font-bold text-slate-900">
+                      Participantes na sala ({(room.activeUsers || []).length})
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    <span className="text-[11px] text-slate-500 mr-1">Meu ícone:</span>
+                    {AVATAR_OPTIONS.slice(0, 10).map((av) => (
+                      <button
+                        key={av.id}
+                        type="button"
+                        onClick={() => handleChangeMyAvatar(av.id)}
+                        title={av.label}
+                        className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${
+                          currentUser.avatar === av.id
+                            ? "bg-emerald-100 border-emerald-600"
+                            : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+                        }`}
+                      >
+                        {av.emoji}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {(room.activeUsers || []).length === 0 ? (
+                  <p className="text-xs text-slate-500">Nenhum participante logado ainda.</p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {(room.activeUsers || []).map((u) => (
+                      <span
+                        key={u.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800"
+                      >
+                        <span className="text-base">{getAvatarEmoji(u.avatar)}</span>
+                        <span>{u.name}</span>
+                        {u.role === "admin" && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-900 text-white">
+                            Admin
+                          </span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
+
               {/* ABA: PAINEL DO ADMINISTRADOR */}
               {activeTab === "admin" && isAdmin && (
                 <div className="space-y-5">
@@ -1138,7 +1350,7 @@
                           onClick={handleCopyInvite}
                           className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
                         >
-                          <Share2 size={14} /> Copiar convite da sala
+                          <Share2 size={14} /> Copiar convite (convidados)
                         </button>
                         <button
                           type="button"
@@ -1296,11 +1508,59 @@
                     </label>
                   </section>
 
+                  {/* Relação completa de participantes cadastrados + cadastro */}
                   <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
                     <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                      <Users size={18} className="text-emerald-600" /> Cadastrar Familiar
+                      <Users size={18} className="text-emerald-600" /> Relação de Participantes Cadastrados ({users.length})
                     </h3>
-                    <form onSubmit={handleAddPlayer} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+
+                    <div className="space-y-2">
+                      {users.map((u) => (
+                        <div
+                          key={u.id}
+                          className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl border border-slate-200 bg-slate-50/70"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-2xl">{getAvatarEmoji(u.avatar)}</span>
+                            <div>
+                              <p className="text-sm font-bold text-slate-900">
+                                {u.name}{" "}
+                                <span className="text-xs font-normal text-slate-500">(@{u.username})</span>
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {u.role === "admin" ? "Administrador" : "Familiar / Convidado"}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={u.avatar || "adult_alt"}
+                              onChange={(e) => handleUpdateUserAvatar(u.id, e.target.value)}
+                              className="text-xs px-2 py-1.5 rounded-xl border border-slate-300 bg-white"
+                            >
+                              {AVATAR_OPTIONS.map((av) => (
+                                <option key={av.id} value={av.id}>
+                                  {av.emoji} {av.label}
+                                </option>
+                              ))}
+                            </select>
+                            {u.role !== "admin" && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveUser(u.id)}
+                                className="p-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50"
+                                title="Remover participante"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <form onSubmit={handleAddPlayer} className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-5 gap-2.5">
                       <input
                         type="text"
                         value={newPlayerName}
@@ -1325,6 +1585,17 @@
                         className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
                         required
                       />
+                      <select
+                        value={newPlayerAvatar}
+                        onChange={(e) => setNewPlayerAvatar(e.target.value)}
+                        className="px-2.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                      >
+                        {AVATAR_OPTIONS.map((av) => (
+                          <option key={av.id} value={av.id}>
+                            {av.emoji} {av.label}
+                          </option>
+                        ))}
+                      </select>
                       <button
                         type="submit"
                         className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-4 py-2 text-sm flex items-center justify-center gap-1.5"
@@ -1473,7 +1744,10 @@
                               className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3"
                             >
                               <div className="flex items-center justify-between">
-                                <h3 className="font-bold text-slate-900">{p.name}</h3>
+                                <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                                  <span className="text-xl">{getAvatarEmoji(p.avatar)}</span>
+                                  <span>{p.name}</span>
+                                </h3>
                                 <span className="text-sm font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
                                   Total acumulado: {room.scores?.[p.id] || 0} pts (rodada: {total})
                                 </span>
@@ -1575,6 +1849,7 @@
                             <span className="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-bold text-sm flex items-center justify-center">
                               {idx + 1}º
                             </span>
+                            <span className="text-2xl">{getAvatarEmoji(p.avatar)}</span>
                             <div>
                               <p className="font-bold text-slate-900">{p.name}</p>
                               <p className="text-xs text-slate-500">@{p.username}</p>
@@ -1612,9 +1887,10 @@
                             {h.results.map((r) => (
                               <span
                                 key={r.userId}
-                                className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
+                                className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
                               >
-                                {r.name}: {r.total} pts
+                                <span>{getAvatarEmoji(r.avatar)}</span>
+                                <span>{r.name}: {r.total} pts</span>
                               </span>
                             ))}
                           </div>
