@@ -1,0 +1,1463 @@
+html_content = """<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adedonha em Família</title>
+
+    <!-- Visual (Tailwind CSS) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Biblioteca Lucide (ícones) para uso direto no navegador -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <!-- React + Babel (para rodar JSX direto no navegador) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <div id="root"></div>
+
+    <!-- =====================================================
+         1) ÁREA DO FIREBASE (opcional agora — preencha depois)
+         Quando criar o projeto no Firebase, substitua os
+         valores abaixo pelas suas 6 chaves reais.
+         ===================================================== -->
+    <script>
+      window.__firebase_config = {
+        apiKey: "",
+        authDomain: "",
+        projectId: "",
+        storageBucket: "",
+        messagingSenderId: "",
+        appId: ""
+      };
+    </script>
+
+    <!-- =====================================================
+         2) ÁREA DO JOGO — ARQUIVO ÚNICO (Adedonha em Família)
+         ===================================================== -->
+    <script type="text/babel">
+      const { useState, useEffect, useRef, useMemo } = React;
+
+      // Adaptador automático: faz ícones do lucide-react funcionarem sem import
+      const makeLucideIcon = (iconName) => {
+        return function LucideIcon({ size = 20, className = "", strokeWidth = 2, ...props }) {
+          const pascal = iconName.charAt(0).toUpperCase() + iconName.slice(1);
+          const iconData = window.lucide?.icons?.[pascal] || window.lucide?.icons?.[iconName];
+          if (!iconData) return null;
+
+          return React.createElement(
+            "svg",
+            {
+              xmlns: "http://www.w3.org/2000/svg",
+              width: size,
+              height: size,
+              viewBox: "0 0 24 24",
+              fill: "none",
+              stroke: "currentColor",
+              strokeWidth,
+              strokeLinecap: "round",
+              strokeLinejoin: "round",
+              className,
+              ...props,
+            },
+            iconData.map(([tag, attrs], i) => React.createElement(tag, { key: i, ...attrs }))
+          );
+        };
+      };
+
+      const {
+        Play, Trophy, Settings, Clock, Users, User, LogOut, LogIn,
+        Shield, Check, X, AlertTriangle, Copy, RefreshCw, Volume2,
+        VolumeX, History, Sparkles, Lock, Eye, EyeOff, Plus, Trash2,
+        Edit3, Save, Crown, Award, ChevronRight, ArrowLeft, Share2,
+        Sliders, BookOpen, HelpCircle, Send, Loader2, Radio, KeyRound,
+        CheckCircle2, XCircle, RotateCcw, Layers, UserCheck, Info
+      } = new Proxy(
+        {},
+        {
+          get: (_, prop) => makeLucideIcon(String(prop)),
+        }
+      );
+
+      // Helpers seguros para storage e áudio
+      const safeStorage = {
+        get(key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch {
+            return null;
+          }
+        },
+        set(key, val) {
+          try {
+            window.localStorage.setItem(key, val);
+          } catch {}
+        },
+        remove(key) {
+          try {
+            window.localStorage.removeItem(key);
+          } catch {}
+        },
+      };
+
+      function playTone(type = "click") {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          if (type === "stop") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(520, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.35);
+            gain.gain.setValueAtTime(0.18, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.38);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.4);
+          } else if (type === "spin") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(660, ctx.currentTime);
+            gain.gain.setValueAtTime(0.06, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.07);
+          } else {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(440, ctx.currentTime);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.13);
+          }
+        } catch {}
+      }
+
+      // Normalização sem acentos para validação rigorosa por letra exata
+      function normalizeText(str = "") {
+        return str
+          .normalize("NFD")
+          .replace(/[\\u0300-\\u036f]/g, "")
+          .trim()
+          .toUpperCase();
+      }
+
+      const CATEGORIES = [
+        { id: "nome", label: "Nome" },
+        { id: "cidadePais", label: "Cidade ou País" },
+        { id: "animal", label: "Animal" },
+        { id: "fruta", label: "Fruta" },
+        { id: "objeto", label: "Objeto" },
+        { id: "cor", label: "Cor" },
+        { id: "profissao", label: "Profissão" },
+      ];
+
+      const ALL_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+      const RARE_LETTERS = new Set(["K", "W", "Y"]);
+
+      // Banco educativo rigoroso (sem fallbacks de letras diferentes)
+      const SUGGESTIONS_DB = {
+        A: { nome: "Ana", cidadePais: "Alemanha", animal: "Anta", fruta: "Abacaxi", objeto: "Anel", cor: "Azul", profissao: "Arquiteto" },
+        B: { nome: "Bruno", cidadePais: "Brasil", animal: "Baleia", fruta: "Banana", objeto: "Bola", cor: "Branco", profissao: "Bombeiro" },
+        C: { nome: "Carla", cidadePais: "Canadá", animal: "Cavalo", fruta: "Cereja", objeto: "Cadeira", cor: "Cinza", profissao: "Cozinheiro" },
+        D: { nome: "Daniel", cidadePais: "Dinamarca", animal: "Dromedário", fruta: "Damasco", objeto: "Dado", cor: "Dourado", profissao: "Dentista" },
+        E: { nome: "Eduarda", cidadePais: "Espanha", animal: "Elefante", fruta: "Embaúba", objeto: "Escada", cor: "Esmeralda", profissao: "Enfermeiro" },
+        F: { nome: "Fábio", cidadePais: "França", animal: "Foca", fruta: "Figo", objeto: "Faca", cor: "Ferrugem", profissao: "Fotógrafo" },
+        G: { nome: "Gabriel", cidadePais: "Grécia", animal: "Gato", fruta: "Goiaba", objeto: "Garfo", cor: "Grená", profissao: "Garçom" },
+        H: { nome: "Helena", cidadePais: "Holanda", animal: "Hipopótamo", fruta: "Hera-fruta", objeto: "Harpa", cor: "Hematita", profissao: "Historiador" },
+        I: { nome: "Igor", cidadePais: "Itália", animal: "Iguana", fruta: "Ingá", objeto: "Imã", cor: "Índigo", profissao: "Ilustrador" },
+        J: { nome: "Júlia", cidadePais: "Japão", animal: "Jacaré", fruta: "Jambo", objeto: "Jarra", cor: "Jade", profissao: "Jornalista" },
+        K: { nome: "Kevin", cidadePais: "Quênia", animal: "Coala", fruta: "Kiwi", objeto: "Kart", cor: "Caqui", profissao: "Químico" },
+        L: { nome: "Lucas", cidadePais: "Luxemburgo", animal: "Leão", fruta: "Limão", objeto: "Lápis", cor: "Lilás", profissao: "Lixeiro" },
+        M: { nome: "Maria", cidadePais: "México", animal: "Macaco", fruta: "Manga", objeto: "Mesa", cor: "Marrom", profissao: "Médico" },
+        N: { nome: "Natália", cidadePais: "Noruega", animal: "Naja", fruta: "Nectarina", objeto: "Navio", cor: "Naval", profissao: "Nutricionista" },
+        O: { nome: "Otávio", cidadePais: "Omã", animal: "Onça", fruta: "Oliveira-fruta", objeto: "Óculos", cor: "Ocre", profissao: "Operador" },
+        P: { nome: "Paula", cidadePais: "Portugal", animal: "Pato", fruta: "Pera", objeto: "Panela", cor: "Prata", profissao: "Professor" },
+        Q: { nome: "Quitéria", cidadePais: "Qatar", animal: "Quati", fruta: "Quiabo-fruta", objeto: "Quadro", cor: "Quartzo", profissao: "Químico" },
+        R: { nome: "Rafael", cidadePais: "Rússia", animal: "Rato", fruta: "Romã", objeto: "Relógio", cor: "Rosa", profissao: "Roteirista" },
+        S: { nome: "Sofia", cidadePais: "Suécia", animal: "Sapo", fruta: "Salada-de-fruta", objeto: "Sofá", cor: "Salmão", profissao: "Soldado" },
+        T: { nome: "Tiago", cidadePais: "Turquia", animal: "Tatu", fruta: "Tangerina", objeto: "Telefone", cor: "Turquesa", profissao: "Taxista" },
+        U: { nome: "Úrsula", cidadePais: "Uruguai", animal: "Urso", fruta: "Uva", objeto: "Urna", cor: "Uva", profissao: "Urbanista" },
+        V: { nome: "Vitória", cidadePais: "Venezuela", animal: "Vaca", fruta: "Vanilla", objeto: "Vaso", cor: "Violeta", profissao: "Veterinário" },
+        W: { nome: "Wesley", cidadePais: "País de Gales", animal: "Wallaby", fruta: "Watermelon", objeto: "Webcam", cor: "Wine", profissao: "Webdesigner" },
+        X: { nome: "Xuxa", cidadePais: "Xangai", animal: "Ximango", fruta: "Xixá", objeto: "Xícara", cor: "Xadrez", profissao: "Xilogravador" },
+        Y: { nome: "Yara", cidadePais: "Iêmen", animal: "Yak", fruta: "Yuzu", objeto: "Yacht", cor: null, profissao: "Yoga-instrutor" },
+        Z: { nome: "Zé", cidadePais: "Zâmbia", animal: "Zebra", fruta: "Zimbro", objeto: "Zíper", cor: "Zinco", profissao: "Zelador" },
+      };
+
+      // Filtro rigoroso: apenas sugestões que realmente começam com a letra sorteada
+      function getEducationalSuggestion(letter, categoryId) {
+        if (!letter) return null;
+        const targetLetter = normalizeText(letter).slice(0, 1);
+        const raw = SUGGESTIONS_DB[targetLetter]?.[categoryId];
+        if (!raw || typeof raw !== "string") return null;
+        const normWord = normalizeText(raw);
+        if (!normWord.startsWith(targetLetter)) return null;
+        return raw;
+      }
+
+      const DEFAULT_USERS = [
+        { id: "admin", name: "Administrador", username: "admin", password: "1234", role: "admin" },
+        { id: "p1", name: "Rosa", username: "rosa", password: "123", role: "player" },
+        { id: "p2", name: "Gilmário", username: "gilmario", password: "123", role: "player" },
+        { id: "p3", name: "Catarina", username: "catarina", password: "123", role: "player" },
+      ];
+
+      function createInitialRoomState() {
+        return {
+          roomCode: "FAMILIA",
+          gameMode: "shared", // "shared" | "solo"
+          adminPlaysToo: false,
+          phase: "lobby", // "lobby" | "spinning" | "playing" | "review" | "finished"
+          currentLetter: "",
+          roundNumber: 0,
+          totalRounds: 3,
+          durationMinutes: 2,
+          timeLeftSeconds: 120,
+          excludeRareLetters: false,
+          activeUsers: [], // apenas quem fez login
+          scores: {},
+          submissions: {},
+          overrides: {},
+          history: [],
+          updatedAt: Date.now(),
+        };
+      }
+
+      function AdedonhaFamilia() {
+        const [users, setUsers] = useState(() => {
+          try {
+            const saved = safeStorage.get("adedonha_users_v1");
+            if (saved) {
+              const parsed = JSON.parse(saved);
+              if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            }
+          } catch {}
+          return DEFAULT_USERS;
+        });
+
+        const [currentUser, setCurrentUser] = useState(null);
+        const [rememberedUser, setRememberedUser] = useState(() => {
+          try {
+            const saved = safeStorage.get("adedonha_remembered_user_v1");
+            return saved ? JSON.parse(saved) : null;
+          } catch {
+            return null;
+          }
+        });
+
+        const [loginUsername, setLoginUsername] = useState("");
+        const [loginPassword, setLoginPassword] = useState("");
+        const [showPassword, setShowPassword] = useState(false);
+        const [rememberMeOnLogin, setRememberMeOnLogin] = useState(true);
+        const [loginError, setLoginError] = useState("");
+        const [forceFullLogin, setForceFullLogin] = useState(false);
+
+        const [room, setRoom] = useState(() => {
+          try {
+            const saved = safeStorage.get("adedonha_room_v1");
+            if (saved) return { ...createInitialRoomState(), ...JSON.parse(saved) };
+          } catch {}
+          return createInitialRoomState();
+        });
+
+        const [roundsDraft, setRoundsDraft] = useState(String(room.totalRounds || 3));
+        const [activeTab, setActiveTab] = useState("game"); // "game" | "admin" | "ranking" | "history"
+        const [soundEnabled, setSoundEnabled] = useState(true);
+        const [toastMsg, setToastMsg] = useState("");
+        const [answers, setAnswers] = useState({});
+        const [rouletteLetter, setRouletteLetter] = useState("A");
+
+        // Cadastro rápido de novo familiar no painel Admin
+        const [newPlayerName, setNewPlayerName] = useState("");
+        const [newPlayerUsername, setNewPlayerUsername] = useState("");
+        const [newPlayerPassword, setNewPlayerPassword] = useState("");
+        const [newAdminPassword, setNewAdminPassword] = useState("");
+
+        const channelRef = useRef(null);
+        const timerRef = useRef(null);
+
+        const showToast = (msg) => {
+          setToastMsg(msg);
+          window.clearTimeout(showToast._t);
+          showToast._t = window.setTimeout(() => setToastMsg(""), 2800);
+        };
+
+        // Persiste usuários localmente
+        useEffect(() => {
+          safeStorage.set("adedonha_users_v1", JSON.stringify(users));
+        }, [users]);
+
+        // Sincronização local entre abas via BroadcastChannel + storage
+        useEffect(() => {
+          try {
+            if ("BroadcastChannel" in window) {
+              const ch = new BroadcastChannel("adedonha_familia_channel_v1");
+              ch.onmessage = (event) => {
+                if (event.data?.type === "ROOM_SYNC" && event.data?.room) {
+                  setRoom((prev) => {
+                    if ((event.data.room.updatedAt || 0) >= (prev.updatedAt || 0)) {
+                      return event.data.room;
+                    }
+                    return prev;
+                  });
+                }
+              };
+              channelRef.current = ch;
+              return () => ch.close();
+            }
+          } catch {}
+        }, []);
+
+        const broadcastRoom = (nextRoom) => {
+          const stamped = { ...nextRoom, updatedAt: Date.now() };
+          setRoom(stamped);
+          safeStorage.set("adedonha_room_v1", JSON.stringify(stamped));
+          try {
+            channelRef.current?.postMessage({ type: "ROOM_SYNC", room: stamped });
+          } catch {}
+        };
+
+        // Mantém rascunho de rodadas sincronizado quando externo muda
+        useEffect(() => {
+          setRoundsDraft(String(room.totalRounds || 3));
+        }, [room.totalRounds]);
+
+        // Cronômetro da rodada (só roda na fase "playing")
+        useEffect(() => {
+          window.clearInterval(timerRef.current);
+          if (room.phase !== "playing") return;
+
+          timerRef.current = window.setInterval(() => {
+            setRoom((prev) => {
+              if (prev.phase !== "playing") return prev;
+              if (prev.timeLeftSeconds <= 1) {
+                if (soundEnabled) playTone("stop");
+                const finishedRound = finalizeRoundState(prev);
+                safeStorage.set("adedonha_room_v1", JSON.stringify(finishedRound));
+                try {
+                  channelRef.current?.postMessage({ type: "ROOM_SYNC", room: finishedRound });
+                } catch {}
+                return finishedRound;
+              }
+              const next = { ...prev, timeLeftSeconds: prev.timeLeftSeconds - 1 };
+              return next;
+            });
+          }, 1000);
+
+          return () => window.clearInterval(timerRef.current);
+        }, [room.phase, soundEnabled]);
+
+        // Animação da roleta de letras
+        useEffect(() => {
+          if (room.phase !== "spinning") return;
+          const pool = ALL_LETTERS.filter((l) => !(room.excludeRareLetters && RARE_LETTERS.has(l)));
+          let idx = 0;
+          const interval = window.setInterval(() => {
+            idx = (idx + 1) % pool.length;
+            setRouletteLetter(pool[idx]);
+            if (soundEnabled) playTone("spin");
+          }, 85);
+
+          const timeout = window.setTimeout(() => {
+            window.clearInterval(interval);
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            setRouletteLetter(chosen);
+            if (soundEnabled) playTone("stop");
+            const nextRoom = {
+              ...room,
+              phase: "playing",
+              currentLetter: chosen,
+              roundNumber: (room.roundNumber || 0) + 1,
+              timeLeftSeconds: Math.max(1, Number(room.durationMinutes || 2)) * 60,
+              overrides: {},
+            };
+            broadcastRoom(nextRoom);
+          }, 1800);
+
+          return () => {
+            window.clearInterval(interval);
+            window.clearTimeout(timeout);
+          };
+        }, [room.phase, room.excludeRareLetters, room.durationMinutes, soundEnabled]);
+
+        function scoreAnswersForUser(letter, userAnswers = {}, overrides = {}) {
+          const target = normalizeText(letter).slice(0, 1);
+          const breakdown = {};
+          let total = 0;
+
+          CATEGORIES.forEach((cat) => {
+            const raw = (userAnswers[cat.id] || "").trim();
+            const norm = normalizeText(raw);
+            const autoValid = Boolean(raw) && norm.startsWith(target);
+            const overrideVal = overrides[cat.id];
+            const pts = typeof overrideVal === "number" ? overrideVal : autoValid ? 10 : 0;
+            breakdown[cat.id] = { raw, autoValid, pts };
+            total += pts;
+          });
+
+          return { total, breakdown };
+        }
+
+        function finalizeRoundState(currentRoom) {
+          const participants = getEffectiveParticipants(currentRoom);
+          const nextScores = { ...(currentRoom.scores || {}) };
+          const roundSummary = [];
+
+          participants.forEach((p) => {
+            const userAns = currentRoom.submissions?.[p.id] || {};
+            const userOverrides = currentRoom.overrides?.[p.id] || {};
+            const { total, breakdown } = scoreAnswersForUser(currentRoom.currentLetter, userAns, userOverrides);
+            nextScores[p.id] = (nextScores[p.id] || 0) + total;
+            roundSummary.push({
+              userId: p.id,
+              name: p.name,
+              total,
+              breakdown,
+            });
+          });
+
+          const isLastRound = currentRoom.roundNumber >= currentRoom.totalRounds;
+          const nextHistory = [
+            ...(currentRoom.history || []),
+            {
+              round: currentRoom.roundNumber,
+              letter: currentRoom.currentLetter,
+              timestamp: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+              results: roundSummary,
+            },
+          ];
+
+          return {
+            ...currentRoom,
+            phase: isLastRound ? "finished" : "review",
+            scores: nextScores,
+            history: nextHistory,
+            updatedAt: Date.now(),
+          };
+        }
+
+        function getEffectiveParticipants(roomState) {
+          const active = Array.isArray(roomState.activeUsers) ? roomState.activeUsers : [];
+          if (roomState.gameMode === "solo") {
+            const adminInActive = active.find((u) => u.role === "admin");
+            if (adminInActive) return [adminInActive];
+            if (currentUser?.role === "admin") return [currentUser];
+            return [];
+          }
+          if (roomState.adminPlaysToo) {
+            return active;
+          }
+          return active.filter((u) => u.role !== "admin");
+        }
+
+        const loggedCount = useMemo(() => {
+          const active = room.activeUsers || [];
+          if (room.gameMode === "solo") {
+            return active.some((u) => u.role === "admin") ? 1 : 0;
+          }
+          return room.adminPlaysToo ? active.length : active.filter((u) => u.role !== "admin").length;
+        }, [room.activeUsers, room.gameMode, room.adminPlaysToo]);
+
+        const isAdmin = currentUser?.role === "admin";
+        const canDrawLetter = useMemo(() => {
+          if (!isAdmin) return false;
+          if (room.phase === "spinning" || room.phase === "playing") return false;
+          if (room.gameMode === "solo") return true;
+          return loggedCount >= 1;
+        }, [isAdmin, room.phase, room.gameMode, loggedCount]);
+
+        const firebaseConfigured = Boolean(window.__firebase_config?.projectId);
+
+        function completeLogin(user, shouldRemember) {
+          setCurrentUser(user);
+          setLoginError("");
+          setForceFullLogin(false);
+          setActiveTab("game");
+
+          if (shouldRemember) {
+            const mem = { id: user.id, name: user.name, username: user.username, role: user.role };
+            setRememberedUser(mem);
+            safeStorage.set("adedonha_remembered_user_v1", JSON.stringify(mem));
+          }
+
+          const exists = (room.activeUsers || []).some((u) => u.id === user.id);
+          const nextActive = exists
+            ? room.activeUsers
+            : [...(room.activeUsers || []), { id: user.id, name: user.name, username: user.username, role: user.role }];
+
+          const nextScores = { ...(room.scores || {}) };
+          if (typeof nextScores[user.id] !== "number") nextScores[user.id] = 0;
+
+          broadcastRoom({
+            ...room,
+            activeUsers: nextActive,
+            scores: nextScores,
+          });
+          if (soundEnabled) playTone("click");
+          showToast(`Bem-vindo(a), ${user.name}!`);
+        }
+
+        function handleLoginSubmit(e) {
+          e.preventDefault();
+          const uClean = loginUsername.trim().toLowerCase();
+          const pClean = loginPassword.trim();
+
+          const found = users.find(
+            (u) => u.username.toLowerCase() === uClean && u.password === pClean
+          );
+          if (!found) {
+            setLoginError("Usuário ou senha inválidos.");
+            return;
+          }
+          setLoginUsername("");
+          setLoginPassword("");
+          completeLogin(found, rememberMeOnLogin);
+        }
+
+        function handleContinueRemembered() {
+          if (!rememberedUser) return;
+          const found = users.find((u) => u.id === rememberedUser.id);
+          if (!found) {
+            setForceFullLogin(true);
+            return;
+          }
+          completeLogin(found, true);
+        }
+
+        function handleLogout() {
+          if (!currentUser) return;
+          const nextActive = (room.activeUsers || []).filter((u) => u.id !== currentUser.id);
+          broadcastRoom({
+            ...room,
+            activeUsers: nextActive,
+          });
+          setCurrentUser(null);
+          setActiveTab("game");
+          showToast("Você saiu da sala.");
+        }
+
+        function handleAnswerChange(catId, value) {
+          if (!currentUser) return;
+          const nextAnswers = { ...answers, [catId]: value };
+          setAnswers(nextAnswers);
+          const nextSubmissions = {
+            ...(room.submissions || {}),
+            [currentUser.id]: nextAnswers,
+          };
+          broadcastRoom({
+            ...room,
+            submissions: nextSubmissions,
+          });
+        }
+
+        function handleStartSpin() {
+          if (!canDrawLetter) return;
+          if (room.roundNumber >= room.totalRounds) {
+            showToast("Todas as rodadas já foram concluídas. Reinicie para jogar de novo.");
+            return;
+          }
+          setAnswers({});
+          broadcastRoom({
+            ...room,
+            phase: "spinning",
+            submissions: {},
+            overrides: {},
+          });
+        }
+
+        function handleStopRoundEarly() {
+          if (!isAdmin || room.phase !== "playing") return;
+          if (soundEnabled) playTone("stop");
+          const finished = finalizeRoundState(room);
+          broadcastRoom(finished);
+        }
+
+        function handleResetMatch() {
+          if (!isAdmin) return;
+          setAnswers({});
+          broadcastRoom({
+            ...createInitialRoomState(),
+            roomCode: room.roomCode,
+            gameMode: room.gameMode,
+            adminPlaysToo: room.adminPlaysToo,
+            totalRounds: room.totalRounds,
+            durationMinutes: room.durationMinutes,
+            excludeRareLetters: room.excludeRareLetters,
+            activeUsers: room.activeUsers,
+          });
+          showToast("Partida reiniciada na sala de espera.");
+        }
+
+        function handleApplyRoundsDraft() {
+          const parsed = Math.max(1, Math.min(10, parseInt(roundsDraft, 10) || 1));
+          setRoundsDraft(String(parsed));
+          broadcastRoom({ ...room, totalRounds: parsed });
+          showToast(`Total de rodadas definido para ${parsed}.`);
+        }
+
+        function handleAddPlayer(e) {
+          e.preventDefault();
+          if (!newPlayerName.trim() || !newPlayerUsername.trim() || !newPlayerPassword.trim()) return;
+          const uLower = newPlayerUsername.trim().toLowerCase();
+          if (users.some((u) => u.username.toLowerCase() === uLower)) {
+            showToast("Esse login já existe.");
+            return;
+          }
+          const created = {
+            id: "p_" + Date.now(),
+            name: newPlayerName.trim(),
+            username: uLower,
+            password: newPlayerPassword.trim(),
+            role: "player",
+          };
+          setUsers((prev) => [...prev, created]);
+          setNewPlayerName("");
+          setNewPlayerUsername("");
+          setNewPlayerPassword("");
+          showToast(`Jogador ${created.name} cadastrado.`);
+        }
+
+        function handleUpdateAdminPassword(e) {
+          e.preventDefault();
+          if (!newAdminPassword.trim() || newAdminPassword.trim().length < 3) {
+            showToast("Digite uma senha com pelo menos 3 caracteres.");
+            return;
+          }
+          setUsers((prev) =>
+            prev.map((u) => (u.role === "admin" ? { ...u, password: newAdminPassword.trim() } : u))
+          );
+          setNewAdminPassword("");
+          showToast("Senha do Administrador atualizada.");
+        }
+
+        function handleCopyInvite() {
+          const text = `Adedonha em Família — Sala: ${room.roomCode} | Acesse o link do jogo e entre com seu usuário e senha.`;
+          navigator.clipboard?.writeText(text).catch(() => {});
+          showToast("Convite da sala copiado!");
+        }
+
+        function handleCopyLogins() {
+          const lines = users.map((u) => `${u.name} (${u.role === "admin" ? "Admin" : "Jogador"}): login "${u.username}" / senha "${u.password}"`);
+          navigator.clipboard?.writeText(lines.join("\\n")).catch(() => {});
+          showToast("Lista de logins copiada!");
+        }
+
+        function handleOverridePoints(userId, catId, pts) {
+          if (!isAdmin) return;
+          const prevUserOverrides = room.overrides?.[userId] || {};
+          const prevPts = typeof prevUserOverrides[catId] === "number" ? prevUserOverrides[catId] : pts;
+          const delta = pts - prevPts;
+
+          const nextOverrides = {
+            ...(room.overrides || {}),
+            [userId]: { ...prevUserOverrides, [catId]: pts },
+          };
+          const nextScores = {
+            ...(room.scores || {}),
+            [userId]: Math.max(0, (room.scores?.[userId] || 0) + delta),
+          };
+          broadcastRoom({ ...room, overrides: nextOverrides, scores: nextScores });
+        }
+
+        const formatClock = (secs) => {
+          const m = Math.floor(Math.max(0, secs) / 60);
+          const s = Math.max(0, secs) % 60;
+          return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        };
+
+        // Tela de Login segura (sem botões de acesso rápido nem senhas expostas)
+        if (!currentUser) {
+          return (
+            <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-amber-50 to-orange-50 flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-100 p-6 space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow">
+                    <Sparkles size={24} />
+                  </div>
+                  <div>
+                    <h1 className="text-xl font-bold text-slate-900">Adedonha em Família</h1>
+                    <p className="text-xs text-slate-500">
+                      Sala <span className="font-semibold text-emerald-700">{room.roomCode}</span> •{" "}
+                      {firebaseConfigured ? "Nuvem ativa" : "Modo local (Firebase pendente)"}
+                    </p>
+                  </div>
+                </div>
+
+                {rememberedUser && !forceFullLogin ? (
+                  <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">
+                          Acesso salvo neste aparelho
+                        </p>
+                        <p className="text-base font-bold text-slate-900">{rememberedUser.name}</p>
+                        <p className="text-xs text-slate-500">@{rememberedUser.username}</p>
+                      </div>
+                      <UserCheck className="text-emerald-600" size={24} />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleContinueRemembered}
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition"
+                      >
+                        <LogIn size={18} />
+                        Continuar como {rememberedUser.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setForceFullLogin(true)}
+                        className="px-3 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50"
+                      >
+                        Trocar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form onSubmit={handleLoginSubmit} className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Usuário</label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-3 text-slate-400" size={18} />
+                        <input
+                          type="text"
+                          value={loginUsername}
+                          onChange={(e) => setLoginUsername(e.target.value)}
+                          placeholder="Digite seu usuário"
+                          autoComplete="username"
+                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Senha</label>
+                      <div className="relative">
+                        <Lock className="absolute left-3 top-3 text-slate-400" size={18} />
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          value={loginPassword}
+                          onChange={(e) => setLoginPassword(e.target.value)}
+                          placeholder="Digite sua senha"
+                          autoComplete="current-password"
+                          className="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          required
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-800"
+                          aria-label="Mostrar ou ocultar senha"
+                        >
+                          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={rememberMeOnLogin}
+                        onChange={(e) => setRememberMeOnLogin(e.target.checked)}
+                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      />
+                      Lembrar meu acesso neste aparelho após entrar
+                    </label>
+
+                    {loginError && (
+                      <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+                        <AlertTriangle size={18} className="shrink-0" />
+                        <span>{loginError}</span>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl flex items-center justify-center gap-2 shadow transition"
+                    >
+                      <LogIn size={18} />
+                      Entrar na sala
+                    </button>
+
+                    {rememberedUser && (
+                      <button
+                        type="button"
+                        onClick={() => setForceFullLogin(false)}
+                        className="w-full text-xs text-slate-500 hover:text-slate-700 py-1"
+                      >
+                        Voltar para acesso salvo ({rememberedUser.name})
+                      </button>
+                    )}
+                  </form>
+                )}
+
+                <div className="pt-2 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
+                  <span className="flex items-center gap-1">
+                    <Shield size={14} className="text-emerald-600" />
+                    Acesso protegido por credenciais
+                  </span>
+                  <span>Rodada {room.roundNumber}/{room.totalRounds}</span>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const effectiveParticipants = getEffectiveParticipants(room);
+        const rankingList = [...effectiveParticipants].sort(
+          (a, b) => (room.scores?.[b.id] || 0) - (room.scores?.[a.id] || 0)
+        );
+        const userCanPlayCurrentBoard =
+          room.gameMode === "solo" ? isAdmin : !isAdmin || room.adminPlaysToo;
+
+        return (
+          <div className="min-h-screen bg-amber-50/40 text-slate-900 pb-12">
+            {toastMsg && (
+              <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg flex items-center gap-2">
+                <CheckCircle2 size={16} className="text-emerald-400" />
+                <span>{toastMsg}</span>
+              </div>
+            )}
+
+            {/* Cabeçalho */}
+            <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+              <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                    <Sparkles size={20} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h1 className="font-bold text-base sm:text-lg text-slate-900">Adedonha em Família</h1>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                        <Radio size={12} /> Ao vivo
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {isAdmin ? "Administrador" : currentUser.name} • {loggedCount} logado(s) • Rodada{" "}
+                      {room.roundNumber}/{room.totalRounds} • Sala {room.roomCode}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("admin")}
+                      className={`p-2.5 rounded-xl border transition ${
+                        activeTab === "admin"
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }`}
+                      title="Painel do Administrador"
+                    >
+                      <Sliders size={18} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("game")}
+                    className={`p-2.5 rounded-xl border transition ${
+                      activeTab === "game"
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    }`}
+                    title="Jogo"
+                  >
+                    <Play size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("ranking")}
+                    className={`p-2.5 rounded-xl border transition ${
+                      activeTab === "ranking"
+                        ? "bg-amber-500 text-white border-amber-500"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    }`}
+                    title="Placar e Pódio"
+                  >
+                    <Trophy size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("history")}
+                    className={`p-2.5 rounded-xl border transition ${
+                      activeTab === "history"
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                    }`}
+                    title="Histórico"
+                  >
+                    <History size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSoundEnabled((s) => !s)}
+                    className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    title={soundEnabled ? "Desativar som" : "Ativar som"}
+                  >
+                    {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="p-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                    title="Sair"
+                  >
+                    <LogOut size={18} />
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <main className="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+              {/* Aviso de nuvem / modo local */}
+              {!firebaseConfigured && (
+                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
+                  <Info size={18} className="shrink-0 mt-0.5 text-amber-700" />
+                  <div>
+                    <span className="font-semibold">Modo local ativo:</span> as chaves do Firebase ainda não foram preenchidas em{" "}
+                    <code className="bg-amber-100 px-1 rounded">window.__firebase_config</code>. Para sincronizar entre celulares diferentes pela internet, cole as 6 chaves do Firebase no topo do <code className="bg-amber-100 px-1 rounded">index.html</code>.
+                  </div>
+                </div>
+              )}
+
+              {/* ABA: PAINEL DO ADMINISTRADOR */}
+              {activeTab === "admin" && isAdmin && (
+                <div className="space-y-5">
+                  <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                          <Shield size={14} /> Controle do Administrador
+                        </span>
+                        <h2 className="text-lg font-bold text-slate-900 mt-1.5">
+                          Configurar Tempo, Rodadas e Iniciar Sorteio
+                        </h2>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCopyInvite}
+                          className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+                        >
+                          <Share2 size={14} /> Copiar convite da sala
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleCopyLogins}
+                          className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+                        >
+                          <Copy size={14} /> Copiar logins
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Modo de Jogo */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => broadcastRoom({ ...room, gameMode: "shared" })}
+                        className={`p-3.5 rounded-2xl border text-left transition ${
+                          room.gameMode === "shared"
+                            ? "border-emerald-600 bg-emerald-50/70"
+                            : "border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                          <Users size={16} className="text-emerald-600" /> Sala Compartilhada
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Joga com os familiares logados nos celulares.
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => broadcastRoom({ ...room, gameMode: "solo" })}
+                        className={`p-3.5 rounded-2xl border text-left transition ${
+                          room.gameMode === "solo"
+                            ? "border-emerald-600 bg-emerald-50/70"
+                            : "border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                          <User size={16} className="text-emerald-600" /> Jogo Individual
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Sorteio sempre liberado para você testar ou jogar sozinha.
+                        </p>
+                      </button>
+                    </div>
+
+                    {room.gameMode === "shared" && (
+                      <label className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200 cursor-pointer">
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            Participar do Jogo também (Jogar como Admin)
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Inclui seu login na lista de jogadores e no pódio final.
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(room.adminPlaysToo)}
+                          onChange={(e) => broadcastRoom({ ...room, adminPlaysToo: e.target.checked })}
+                          className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
+                        />
+                      </label>
+                    )}
+
+                    {/* Botão principal de sorteio */}
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled={!canDrawLetter}
+                        onClick={handleStartSpin}
+                        className={`w-full py-4 px-5 rounded-2xl font-bold text-base flex items-center justify-center gap-2.5 shadow transition ${
+                          canDrawLetter
+                            ? "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white"
+                            : "bg-slate-200 text-slate-500 cursor-not-allowed"
+                        }`}
+                      >
+                        <Play size={20} />
+                        Sortear Letra & Iniciar Rodada
+                      </button>
+                      <p className="text-xs text-center text-slate-500">
+                        {room.gameMode === "solo"
+                          ? "Modo individual ativo: você pode sortear a letra agora."
+                          : loggedCount === 0
+                          ? "Aguardando pelo menos 1 familiar logar (ou ative 'Jogar como Admin')."
+                          : "A partida só começa para os jogadores logados quando você clicar em Sortear Letra & Iniciar Rodada."}
+                      </p>
+                    </div>
+
+                    {/* Tempo em minutos */}
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <label className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+                        <Clock size={16} className="text-slate-600" /> Tempo da Rodada (em minutos)
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {[1, 2, 3, 5, 10].map((min) => (
+                          <button
+                            key={min}
+                            type="button"
+                            onClick={() =>
+                              broadcastRoom({
+                                ...room,
+                                durationMinutes: min,
+                                timeLeftSeconds: min * 60,
+                              })
+                            }
+                            className={`px-4 py-2 rounded-xl text-sm font-semibold border transition ${
+                              room.durationMinutes === min
+                                ? "bg-slate-900 text-white border-slate-900"
+                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                            }`}
+                          >
+                            {min} min
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Rodadas 1-10 com rascunho livre */}
+                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-end gap-3">
+                      <div className="flex-1 min-w-[180px]">
+                        <label className="block text-sm font-semibold text-slate-800 mb-1">
+                          Quantidade de Rodadas (1 a 10)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={10}
+                          value={roundsDraft}
+                          onChange={(e) => setRoundsDraft(e.target.value)}
+                          className="w-full px-3.5 py-2 rounded-xl border border-slate-300"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleApplyRoundsDraft}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+                      >
+                        Aplicar rodadas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetMatch}
+                        className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-sm font-semibold flex items-center gap-1.5"
+                      >
+                        <RotateCcw size={15} /> Reiniciar partida
+                      </button>
+                    </div>
+
+                    {/* Letras raras */}
+                    <label className="flex items-center justify-between pt-2 border-t border-slate-100 cursor-pointer">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">Excluir letras raras (K, W, Y)</p>
+                        <p className="text-xs text-slate-500">
+                          Recomendado para crianças ou partidas mais rápidas.
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(room.excludeRareLetters)}
+                        onChange={(e) => broadcastRoom({ ...room, excludeRareLetters: e.target.checked })}
+                        className="w-5 h-5 rounded text-emerald-600"
+                      />
+                    </label>
+                  </section>
+
+                  {/* Gerenciar familiares */}
+                  <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                      <Users size={18} className="text-emerald-600" /> Cadastrar Familiar
+                    </h3>
+                    <form onSubmit={handleAddPlayer} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                      <input
+                        type="text"
+                        value={newPlayerName}
+                        onChange={(e) => setNewPlayerName(e.target.value)}
+                        placeholder="Nome"
+                        className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        required
+                      />
+                      <input
+                        type="text"
+                        value={newPlayerUsername}
+                        onChange={(e) => setNewPlayerUsername(e.target.value)}
+                        placeholder="Usuário"
+                        className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        required
+                      />
+                      <input
+                        type="password"
+                        value={newPlayerPassword}
+                        onChange={(e) => setNewPlayerPassword(e.target.value)}
+                        placeholder="Senha"
+                        className="px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-4 py-2 text-sm flex items-center justify-center gap-1.5"
+                      >
+                        <Plus size={16} /> Adicionar
+                      </button>
+                    </form>
+
+                    <form onSubmit={handleUpdateAdminPassword} className="pt-3 border-t border-slate-100 flex flex-wrap gap-2.5">
+                      <input
+                        type="password"
+                        value={newAdminPassword}
+                        onChange={(e) => setNewAdminPassword(e.target.value)}
+                        placeholder="Nova senha do Administrador"
+                        className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-1.5"
+                      >
+                        <KeyRound size={15} /> Alterar senha Admin
+                      </button>
+                    </form>
+                  </section>
+                </div>
+              )}
+
+              {/* ABA: JOGO */}
+              {activeTab === "game" && (
+                <div className="space-y-5">
+                  {/* Painel de status da rodada */}
+                  <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        {room.phase === "lobby" && "Sala de espera"}
+                        {room.phase === "spinning" && "Sorteando letra..."}
+                        {room.phase === "playing" && "Rodada em andamento"}
+                        {room.phase === "review" && "Correção da rodada"}
+                        {room.phase === "finished" && "Partida encerrada"}
+                      </span>
+                      <div className="flex items-center gap-3 mt-1">
+                        <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white font-black text-3xl flex items-center justify-center shadow">
+                          {room.phase === "spinning"
+                            ? rouletteLetter
+                            : room.currentLetter || "—"}
+                        </div>
+                        <div>
+                          <p className="font-bold text-slate-900 text-lg">
+                            {room.phase === "lobby"
+                              ? "Aguardando o Administrador sortear a letra"
+                              : `Letra da rodada: ${room.currentLetter || rouletteLetter}`}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {loggedCount} jogador(es) ativo(s) • Pontuação oficial: 0 / 5 / 10
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <p className="text-xs text-slate-500">Tempo restante</p>
+                        <p className="text-2xl font-black text-slate-900 tabular-nums">
+                          {formatClock(room.timeLeftSeconds)}
+                        </p>
+                      </div>
+                      {isAdmin && room.phase === "playing" && (
+                        <button
+                          type="button"
+                          onClick={handleStopRoundEarly}
+                          className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold"
+                        >
+                          STOP / Encerrar
+                        </button>
+                      )}
+                      {isAdmin && (room.phase === "lobby" || room.phase === "review") && canDrawLetter && (
+                        <button
+                          type="button"
+                          onClick={handleStartSpin}
+                          className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center gap-1.5"
+                        >
+                          <Play size={16} /> Sortear
+                        </button>
+                      )}
+                    </div>
+                  </section>
+
+                  {/* Tabuleiro durante a rodada */}
+                  {room.phase === "playing" && userCanPlayCurrentBoard && (
+                    <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {CATEGORIES.map((cat) => {
+                        const val = answers[cat.id] || "";
+                        const isValidNow =
+                          Boolean(val.trim()) &&
+                          normalizeText(val).startsWith(normalizeText(room.currentLetter).slice(0, 1));
+                        return (
+                          <div
+                            key={cat.id}
+                            className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2"
+                          >
+                            <div className="flex items-center justify-between">
+                              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                {cat.label}
+                              </label>
+                              {val.trim() && (
+                                <span
+                                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                                    isValidNow
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : "bg-rose-100 text-rose-700"
+                                  }`}
+                                >
+                                  {isValidNow ? "Letra ok" : "Letra diferente"}
+                                </span>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              value={val}
+                              onChange={(e) => handleAnswerChange(cat.id, e.target.value)}
+                              placeholder={`Palavra com ${room.currentLetter}...`}
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                            />
+                          </div>
+                        );
+                      })}
+                    </section>
+                  )}
+
+                  {/* Revisão / Correção da rodada com sugestões rigorosas */}
+                  {(room.phase === "review" || room.phase === "finished") && (
+                    <section className="space-y-4">
+                      {effectiveParticipants.map((p) => {
+                        const userAns = room.submissions?.[p.id] || {};
+                        const userOverrides = room.overrides?.[p.id] || {};
+                        const { total, breakdown } = scoreAnswersForUser(
+                          room.currentLetter,
+                          userAns,
+                          userOverrides
+                        );
+
+                        return (
+                          <div
+                            key={p.id}
+                            className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <h3 className="font-bold text-slate-900">{p.name}</h3>
+                              <span className="text-sm font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                                Total acumulado: {room.scores?.[p.id] || 0} pts (rodada: {total})
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {CATEGORIES.map((cat) => {
+                                const item = breakdown[cat.id];
+                                const suggestion = getEducationalSuggestion(room.currentLetter, cat.id);
+                                const isZero = item.pts === 0;
+
+                                return (
+                                  <div
+                                    key={cat.id}
+                                    className="rounded-2xl border border-slate-200 p-3.5 space-y-1.5 bg-slate-50/50"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                        {cat.label}
+                                      </span>
+                                      <span
+                                        className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                                          item.pts === 10
+                                            ? "bg-emerald-100 text-emerald-800"
+                                            : item.pts === 5
+                                            ? "bg-amber-100 text-amber-800"
+                                            : "bg-rose-100 text-rose-700"
+                                        }`}
+                                      >
+                                        {isZero ? "Inválida/Vazia" : "Válida"} • {item.pts} pts
+                                      </span>
+                                    </div>
+
+                                    <p
+                                      className={`text-sm font-semibold ${
+                                        isZero ? "line-through text-rose-600" : "text-slate-900"
+                                      }`}
+                                    >
+                                      {item.raw || "(sem resposta)"}
+                                    </p>
+
+                                    {suggestion ? (
+                                      <p className="text-xs text-emerald-700 flex items-center gap-1">
+                                        <BookOpen size={13} /> Sugestão: {suggestion}
+                                      </p>
+                                    ) : (
+                                      <p className="text-xs text-slate-400 italic">
+                                        Sem sugestão disponível (nenhuma opção com a letra {room.currentLetter || "—"})
+                                      </p>
+                                    )}
+
+                                    {isAdmin && (
+                                      <div className="pt-1.5 flex gap-1.5">
+                                        {[0, 5, 10].map((pts) => (
+                                          <button
+                                            key={pts}
+                                            type="button"
+                                            onClick={() => handleOverridePoints(p.id, cat.id, pts)}
+                                            className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                              item.pts === pts
+                                                ? "bg-slate-900 text-white border-slate-900"
+                                                : "bg-white text-slate-700 border-slate-200"
+                                            }`}
+                                          >
+                                            {pts} pts
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </section>
+                  )}
+                </div>
+              )}
+
+              {/* ABA: PLACAR E PÓDIO */}
+              {activeTab === "ranking" && (
+                <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <Trophy className="text-amber-500" size={22} /> Placar da Família
+                  </h2>
+                  {rankingList.length === 0 ? (
+                    <p className="text-sm text-slate-500">Nenhum participante ativo no momento.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {rankingList.map((p, idx) => (
+                        <div
+                          key={p.id}
+                          className="flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="w-8 h-8 rounded-full bg-amber-100 text-amber-800 font-bold text-sm flex items-center justify-center">
+                              {idx + 1}º
+                            </span>
+                            <div>
+                              <p className="font-bold text-slate-900">{p.name}</p>
+                              <p className="text-xs text-slate-500">@{p.username}</p>
+                            </div>
+                          </div>
+                          <span className="text-lg font-black text-emerald-700">
+                            {room.scores?.[p.id] || 0} pts
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* ABA: HISTÓRICO */}
+              {activeTab === "history" && (
+                <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <History className="text-indigo-600" size={22} /> Histórico de Rodadas
+                  </h2>
+                  {(room.history || []).length === 0 ? (
+                    <p className="text-sm text-slate-500">Nenhuma rodada concluída ainda.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {[...(room.history || [])].reverse().map((h, i) => (
+                        <div key={i} className="p-4 rounded-2xl border border-slate-200 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-900">
+                              Rodada {h.round} — Letra <span className="text-emerald-700">{h.letter}</span>
+                            </span>
+                            <span className="text-xs text-slate-500">{h.timestamp}</span>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {h.results.map((r) => (
+                              <span
+                                key={r.userId}
+                                className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"
+                              >
+                                {r.name}: {r.total} pts
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+            </main>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<AdedonhaFamilia />);
+    </script>
+  </body>
+</html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Gerado index.html com sucesso! Tamanho:", len(html_content))
