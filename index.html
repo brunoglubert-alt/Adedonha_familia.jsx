@@ -694,283 +694,240 @@
         }, [room.phase, room.excludeRareLetters, room.durationMinutes, soundEnabled]);
 
 
-      const BUILTIN_DICTIONARY = {
-        nome: {
-          A: ["ANA", "ALICE", "ARTHUR", "AMANDA", "ANTONIO", "AUGUSTO", "ALBERTO", "ANDRE", "ARIANA"],
-          B: ["BRUNO", "BEATRIZ", "BENTO", "BARBARA", "BERNARDO", "BRENDA", "BENICIO"],
-          C: ["CARLA", "CAIO", "CLARA", "CAMILA", "CARLOS", "CESAR", "CATARINA", "CRISTIANO"],
-          D: ["DANIEL", "DEBORA", "DAVI", "DIEGO", "DANILO", "DIANA", "DORIVAL"],
-          E: ["EDUARDA", "ENZO", "ELISA", "EDUARDO", "ELENA", "EMILIO", "ESTER"],
-          F: ["FABIO", "FERNANDA", "FELIPE", "FLAVIA", "FRANCISCO", "FABIANA", "FRED"],
-          G: ["GABRIEL", "GIOVANA", "GUSTAVO", "GUILHERME", "GILMARIO", "GLORIA", "GIULIA"],
-          H: ["HELENA", "HENRIQUE", "HUGO", "HEITOR", "HELIO", "HILDA"],
-          I: ["IGOR", "ISABELA", "IVAN", "IRIS", "ISABEL", "ITAMAR", "IARA"],
-          J: ["JULIA", "JOAO", "JOAQUIM", "JOSE", "JULIANA", "JESSICA", "JAIME"],
-          K: ["KEVIN", "KAREN", "KAI", "KELVIN", "KIM", "KATIA"],
-          L: ["LUCAS", "LAURA", "LEONARDO", "LUISA", "LUIZ", "LARISSA", "LORENA"],
-          M: ["MARIA", "MIGUEL", "MARIANA", "MARCOS", "MATEUS", "MANUELA", "MURILO"],
-          N: ["NATALIA", "NICOLAS", "NINA", "NATAN", "NELSON", "NADIA"],
-          O: ["OTAVIO", "OLIVIA", "OSCAR", "OCTAVIO", "ODETE", "ORLANDO"],
-          P: ["PAULA", "PEDRO", "PATRICIA", "PAULO", "PIETRA", "PRISCILA", "PABLO"],
-          Q: ["QUITERIA", "QUEIROZ", "QUENTIN", "QUIRINO"],
-          R: ["RAFAEL", "RITA", "RODRIGO", "RENATA", "ROSA", "RICARDO", "RAFAELA"],
-          S: ["SOFIA", "SAMUEL", "SIMONE", "SANDRA", "SERGIO", "SABRINA", "SAULO"],
-          T: ["TIAGO", "TATIANA", "TOMAS", "THAIS", "TEO", "TALES", "TERESA"],
-          U: ["URSULA", "URIEL", "ULISSES", "UBIRATAN"],
-          V: ["VITORIA", "VINICIUS", "VANESSA", "VALERIA", "VICTOR", "VERA"],
-          W: ["WESLEY", "WENDY", "WILLIAM", "WAGNER", "WALLACE"],
-          X: ["XUXA", "XAVIER", "XIMENA"],
-          Y: ["YARA", "YURI", "YASMIN", "YAN", "YAGO"],
-          Z: ["ZE", "ZULEIKA", "ZECA", "ZAIRA", "ZACARIAS"],
-        },
-        cidadePais: {
-          A: ["ALEMANHA", "ARGENTINA", "ARACAJU", "ANGOLA", "AUSTRALIA", "AUSTRIA", "ATENAS"],
-          B: ["BRASIL", "BELGICA", "BELEM", "BOLIVIA", "BERLIM", "BOGOTA", "BUENOS AIRES"],
-          C: ["CANADA", "CHILE", "CURITIBA", "CHINA", "COLOMBIA", "CROACIA", "CAIRO"],
-          D: ["DINAMARCA", "DUBAI", "DOHA", "DAMASCO"],
-          E: ["ESPANHA", "EGITO", "ESCOCIA", "EQUADOR", "ESTONIA", "ESTOCOLMO"],
-          F: ["FRANCA", "FINLANDIA", "FORTALEZA", "FLORIANOPOLIS"],
-          G: ["GRECIA", "GANA", "GOIANIA", "GENEBRA"],
-          H: ["HOLANDA", "HUNGRIA", "HAVAI", "HELSINQUE"],
-          I: ["ITALIA", "ISLANDIA", "INDIA", "IRLANDA", "ISRAEL"],
-          J: ["JAPAO", "JAMAICA", "JOINVILLE", "JOAO PESSOA"],
-          K: ["KUWAIT", "KYOTO", "KIEV", "KIGALI"],
-          L: ["LUXEMBURGO", "LIBANO", "LISBOA", "LONDRES", "LIMA"],
-          M: ["MEXICO", "MARROCOS", "MANAUS", "MADRI", "MACEIO", "MILAO"],
-          N: ["NORUEGA", "NEPAL", "NATAL", "NIGERIA", "NAIROBI"],
-          O: ["OMA", "OSLO", "OLINDA", "OTTAWA"],
-          P: ["PORTUGAL", "PERU", "PARIS", "PORTO ALEGRE", "PANAMA", "PEQUIM"],
-          Q: ["QATAR", "QUEBEC", "QUITO"],
-          R: ["RUSSIA", "ROMENIA", "RECIFE", "RIO DE JANEIRO", "ROMA"],
-          S: ["SUECIA", "SUICA", "SALVADOR", "SEUL", "SIDNEY", "SANTIAGO"],
-          T: ["TURQUIA", "TAILANDIA", "TOQUIO", "TORONTO", "TUNISIA"],
-          U: ["URUGUAI", "UGANDA", "UBERLANDIA", "UCRANIA"],
-          V: ["VENEZUELA", "VIETNA", "VITORIA", "VIENA", "VARSOVIA"],
-          W: ["WASHINGTON", "WALES", "WELLINGTON", "WUHAN"],
-          X: ["XANGAI", "XIQUE-XIQUE", "XIAN"],
-          Y: ["YOKOHAMA", "YORK", "YAUNDE"],
-          Z: ["ZAMBIA", "ZIMBABUE", "ZURIQUE", "ZAGREB"],
-        },
-        animal: {
-          A: ["ANTA", "ARARA", "ABELHA", "AGUIA", "AVESTRUZ", "ALCE", "ARANHA"],
-          B: ["BALEIA", "BESOURO", "BODE", "BURRO", "BUFALO", "BORBOLETA", "BABUINO"],
-          C: ["CAVALO", "CAMELO", "CORUJA", "CACHORRO", "COBRA", "COELHO", "CAPIVARA"],
-          D: ["DROMEDARIO", "DONINHA", "DRAGAO", "DELFIM", "DINOSSAURO"],
-          E: ["ELEFANTE", "ESQUILO", "EMA", "ENGUIA", "ESCORPIAO"],
-          F: ["FOCA", "FALCAO", "FURAO", "FORMIGA", "FAISAO", "FLAMINGO"],
-          G: ["GATO", "GIRAFA", "GOLFINHO", "GALO", "GALINHA", "GAMBA", "GAVIAO"],
-          H: ["HIPOPOTAMO", "HIENA", "HAMSTER", "HARPIA"],
-          I: ["IGUANA", "IMPALA", "INHAMBU", "IENA"],
-          J: ["JACARE", "JAGUATIRICA", "JABUTI", "JUMENTO", "JOANINHA"],
-          K: ["KIWI", "KRILL", "KOALA"],
-          L: ["LEAO", "LOBO", "LONTRA", "LAGARTO", "LEOPARDO", "LHAMA"],
-          M: ["MACACO", "MORCEGO", "MORSA", "MULA", "MICO", "MARRECO"],
-          N: ["NAJA", "NARVAL", "NAMBU", "NUTRIA"],
-          O: ["ONCA", "OVELHA", "OURICO", "ORCA", "OSGA"],
-          P: ["PATO", "PANDA", "PINGUIM", "PORCO", "PAVAO", "PANTERA", "POLVO"],
-          Q: ["QUATI", "QUERO-QUERO", "QUOKKA"],
-          R: ["RATO", "RAPOSA", "RINOCERONTE", "RA", "RENA"],
-          S: ["SAPO", "SARDINHA", "SURICATE", "SALMAO", "SAGUIN"],
-          T: ["TATU", "TIGRE", "TUCANO", "TOURO", "TARTARUGA", "TOPEIRA"],
-          U: ["URSO", "URUBU", "UNICORNIO", "URUTU"],
-          V: ["VACA", "VEADO", "VIUVA-NEGRA", "VESPA", "VAMPIRO"],
-          W: ["WALLABY", "WOMBAT", "WAPITI"],
-          X: ["XIMANGO", "XARU", "XENOPUS"],
-          Y: ["YAK", "YORKSHIRE"],
-          Z: ["ZEBRA", "ZANGAO", "ZORRILHO", "ZORRO"],
-        },
-        fruta: {
-          A: ["ABACAXI", "ACEROLA", "AMORA", "ABACATE", "AMEIXA", "ATEMOIA"],
-          B: ["BANANA", "BERGAMOTA", "BURITI", "BACURI"],
-          C: ["CEREJA", "COCO", "CAJU", "CARAMBOLA", "CAQUI", "CUPUACU"],
-          D: ["DAMASCO", "DENDE", "DURIAN"],
-          E: ["EMBAUBA", "ESPINAFRE", "FIGO"],
-          F: ["FIGO", "FRAMBOESA", "FEIJOA", "FRUTA-DO-CONDE"],
-          G: ["GOIABA", "GRAVIOLA", "GROSELHA", "GENIPAPO"],
-          H: ["HERA", "HORTELA"],
-          I: ["INGA", "IMBU"],
-          J: ["JAMBO", "JABUTICABA", "JACA", "JENIPAPO"],
-          K: ["KIWI", "KINKAN", "KUMQUAT"],
-          L: ["LIMAO", "LARANJA", "LICHIA", "LIMA"],
-          M: ["MANGA", "MELANCIA", "MORANGO", "MARACUJA", "MACA", "MELAO"],
-          N: ["NECTARINA", "NESPERA", "NONI"],
-          O: ["OLIVEIRA", "OITI"],
-          P: ["PERA", "PESSEGO", "PITANGA", "PITAYA", "PEQUI"],
-          Q: ["QUIABO", "QUINCE"],
-          R: ["ROMA", "RAMBAI"],
-          S: ["SERIGUELA", "SAPOTI", "SORVA", "SIRIGUELA"],
-          T: ["TANGERINA", "TAMARA", "TOMATE", "TAMARINDO"],
-          U: ["UVA", "UMBU", "UVAIA"],
-          V: ["VAGEM", "VELUDO"],
-          W: ["WALNUT"],
-          X: ["XIXA", "XEREZ"],
-          Y: ["YUZU", "YANGMEI"],
-          Z: ["ZIMBRO", "ZAPOTE"],
-        },
-        objeto: {
-          A: ["ANEL", "APITO", "ALICATE", "ABAJUR", "AGULHA", "ANCORA"],
-          B: ["BOLA", "BULE", "BUSSOLA", "BOLSA", "BALDE", "BOTA"],
-          C: ["CADEIRA", "COPO", "CADERNO", "COLHER", "CHAVE", "CAMA"],
-          D: ["DADO", "DETECTOR", "DIARIO", "DISCO", "DRONE"],
-          E: ["ESCADA", "ESPELHO", "ENVELOPE", "ESPONJA", "ESTOJO"],
-          F: ["FACA", "FUNIL", "FLAUTA", "FERRO", "FIO", "FOGAO"],
-          G: ["GARFO", "GAVETA", "GUITARRA", "GIZ", "GAIOLA"],
-          H: ["HARPA", "HOLOFOTE", "HIDRANTE", "HELICOPTERO"],
-          I: ["IMA", "ISQUEIRO", "INCENSARIO"],
-          J: ["JARRA", "JANELA", "JOYSTICK", "JORNAL"],
-          K: ["KART", "KEYBOARD", "KIT"],
-          L: ["LAPIS", "LANTERNA", "LIXEIRA", "LIVRO", "LUPA"],
-          M: ["MESA", "MARTELO", "MOCHILA", "MALA", "MICROFONE"],
-          N: ["NAVIO", "NAVALHA", "NOTEBOOK"],
-          O: ["OCULOS", "ODRE", "OCARINA"],
-          P: ["PANELA", "PENTE", "PINCEL", "PRATO", "PORTA"],
-          Q: ["QUADRO", "QUEBRA-CABECA", "QUIMONO"],
-          R: ["RELOGIO", "RADIO", "REGUA", "RODA", "ROUPA"],
-          S: ["SOFA", "SERRA", "SACOLA", "SAPATO", "SINO"],
-          T: ["TELEFONE", "TESOURA", "TAPETE", "TECLADO", "TELA"],
-          U: ["URNA", "UNIFORME", "USINA"],
-          V: ["VASO", "VELA", "VIOLAO", "VIDRO", "VASSOURA"],
-          W: ["WEBCAM", "WALKIE-TALKIE", "WOK"],
-          X: ["XICARA", "XILOFONE", "XADREZ"],
-          Y: ["YACHT", "YOYO", "YARN"],
-          Z: ["ZIPER", "ZINCO", "ZARELHO"],
-        },
-        cor: {
-          A: ["AZUL", "AMARELO", "AMBAR", "AMEIXA", "AQUA"],
-          B: ["BRANCO", "BEGE", "BORDO", "BRONZE"],
-          C: ["CINZA", "CORAL", "CARAMELO", "CIANO", "CREME"],
-          D: ["DOURADO", "DAMASCO", "DIAMANTE"],
-          E: ["ESMERALDA", "ESCARLATE", "EBANO"],
-          F: ["FERRUGEM", "FUCSIA", "FLAMINGO"],
-          G: ["GRENA", "GELO", "GRAFITE"],
-          H: ["HEMATITA", "HORTENCIA", "HALO"],
-          I: ["INDIGO", "MARFIM", "IRIS"],
-          J: ["JADE", "JAMBO", "JEANS"],
-          K: ["KHAKI"],
-          L: ["LILAS", "LARANJA", "LAVANDA", "LIMAO"],
-          M: ["MARROM", "MOSTARDA", "MAGENTA", "MARFIM"],
-          N: ["NAVAL", "NEVE", "NIQUEL"],
-          O: ["OCRE", "OURO", "OLIVA"],
-          P: ["PRATA", "PESSEGO", "PEROLA", "PRETO"],
-          Q: ["QUARTZO", "QUEIMADO", "QUINA"],
-          R: ["ROSA", "ROXO", "RUBI"],
-          S: ["SALMAO", "SEPIA", "SAFIRA"],
-          T: ["TURQUESA", "TERRACOTA", "TOPAZIO"],
-          U: ["UVA", "ULTRAVIOLETA", "UMBRA"],
-          V: ["VIOLETA", "VERDE", "VINHO", "VERMELHO"],
-          W: ["WHITE"],
-          X: ["XADREZ", "XISTO"],
-          Y: ["YELLOW"],
-          Z: ["ZINCO", "ZAFIRA", "ZARCAO"],
-        },
-        profissao: {
-          A: ["ARQUITETO", "ADVOGADO", "ATOR", "ATRIZ", "AGRONOMO", "ALFAIATE"],
-          B: ["BOMBEIRO", "BIOLOGO", "BANCARIO", "BARBEIRO"],
-          C: ["COZINHEIRO", "CARPINTEIRO", "CANTOR", "CONTADOR", "CHEF"],
-          D: ["DENTISTA", "DETETIVE", "DESIGNER", "DOUTOR"],
-          E: ["ENFERMEIRO", "ENGENHEIRO", "ESCRITOR", "ELETRICISTA"],
-          F: ["FOTOGRAFO", "FAZENDEIRO", "FARMACEUTICO", "FISICO"],
-          G: ["GARCOM", "GEOLOGO", "GARI", "GERENTE"],
-          H: ["HISTORIADOR", "HOTELARIA", "HERBALISTA"],
-          I: ["ILUSTRADOR", "INSPETOR", "INTERPRETE", "INFORMATICO"],
-          J: ["JORNALISTA", "JUIZ", "JARDINEIRO"],
-          K: ["KARATECA"],
-          L: ["LIXEIRO", "LOCUTOR", "LUTADOR", "LEILOEIRO"],
-          M: ["MEDICO", "MOTORISTA", "MECANICO", "MUSICO"],
-          N: ["NUTRICIONISTA", "NOTARIO", "NAVEGADOR"],
-          O: ["OPERADOR", "OFTALMOLOGISTA", "ORADOR"],
-          P: ["PROFESSOR", "PADEIRO", "PILOTO", "PINTOR", "POLICIAL"],
-          Q: ["QUIMICO", "QUIROPRAXISTA", "QUITUTEIRO"],
-          R: ["ROTEIRISTA", "REPORTER", "RECEPCIONISTA"],
-          S: ["SOLDADO", "SOCIOLOGO", "SERRALHEIRO", "SECRETARIO"],
-          T: ["TAXISTA", "TRADUTOR", "TECNICO"],
-          U: ["URBANISTA", "UFOLOGO", "URDIDOR"],
-          V: ["VETERINARIO", "VENDEDOR", "VIGILANTE"],
-          W: ["WEBDESIGNER", "WELDER", "WRITER"],
-          X: ["XILOGRAVADOR", "XERIFE", "XADREZISTA"],
-          Y: ["YOUTUBER"],
-          Z: ["ZELADOR", "ZOOTECNISTA", "ZAGUEIRO"],
-        },
-      };
+        function getEffectiveParticipantsSafe(roomState) {
+          const active = Array.isArray(roomState?.activeUsers) ? roomState.activeUsers : [];
+          if (roomState?.gameMode === "solo") {
+            return active.filter((u) => u.role === "admin");
+          }
+          if (roomState?.adminPlaysToo) {
+            return active;
+          }
+          return active.filter((u) => u.role !== "admin");
+        }
 
-      function checkDictionaryAndHeuristics(rawWord, categoryId, letter) {
-        const clean = String(rawWord || "").trim();
-        const target = normalizeText(letter).slice(0, 1);
-        if (!clean || !target) return { status: "invalid", reason: "Vazia" };
-        const norm = normalizeText(clean);
-        const lettersOnly = norm.replace(/[^A-Z]/g, "");
-        if (lettersOnly.length < 2) return { status: "invalid", reason: "Incompleta" };
-        if (!norm.startsWith(target)) return { status: "invalid", reason: "Letra errada" };
-        if (/^(.)\1+$/.test(lettersOnly)) return { status: "invalid", reason: "Inválida" };
+        const BUILTIN_DICTIONARY = {
+          nome: {
+            A: ["ANA", "ALICE", "ARTHUR", "AMANDA", "ANTONIO", "AUGUSTO", "ALBERTO", "ANDRE", "ARIANA"],
+            B: ["BRUNO", "BEATRIZ", "BENTO", "BARBARA", "BERNARDO", "BRENDA", "BENICIO"],
+            C: ["CARLA", "CAIO", "CLARA", "CAMILA", "CARLOS", "CESAR", "CATARINA", "CRISTIANO"],
+            D: ["DANIEL", "DEBORA", "DAVI", "DIEGO", "DANILO", "DIANA", "DORIVAL"],
+            E: ["EDUARDA", "ENZO", "ELISA", "EDUARDO", "ELENA", "EMILIO", "ESTER"],
+            F: ["FABIO", "FERNANDA", "FELIPE", "FLAVIA", "FRANCISCO", "FABIANA", "FRED"],
+            G: ["GABRIEL", "GIOVANA", "GUSTAVO", "GUILHERME", "GILMARIO", "GLORIA", "GIULIA"],
+            H: ["HELENA", "HENRIQUE", "HUGO", "HEITOR", "HELIO", "HILDA"],
+            I: ["IGOR", "ISABELA", "IVAN", "IRIS", "ISABEL", "ITAMAR", "IARA"],
+            J: ["JULIA", "JOAO", "JOAQUIM", "JOSE", "JULIANA", "JESSICA", "JAIME"],
+            K: ["KEVIN", "KAREN", "KAI", "KELVIN", "KIM", "KATIA"],
+            L: ["LUCAS", "LAURA", "LEONARDO", "LUISA", "LUIZ", "LARISSA", "LORENA"],
+            M: ["MARIA", "MIGUEL", "MARIANA", "MARCOS", "MATEUS", "MANUELA", "MURILO"],
+            N: ["NATALIA", "NICOLAS", "NINA", "NATAN", "NELSON", "NADIA"],
+            O: ["OTAVIO", "OLIVIA", "OSCAR", "OCTAVIO", "ODETE", "ORLANDO"],
+            P: ["PAULA", "PEDRO", "PATRICIA", "PAULO", "PIETRA", "PRISCILA", "PABLO"],
+            Q: ["QUITERIA", "QUEIROZ", "QUENTIN", "QUIRINO"],
+            R: ["RAFAEL", "RITA", "RODRIGO", "RENATA", "ROSA", "RICARDO", "RAFAELA"],
+            S: ["SOFIA", "SAMUEL", "SIMONE", "SANDRA", "SERGIO", "SABRINA", "SAULO"],
+            T: ["TIAGO", "TATIANA", "TOMAS", "THAIS", "TEO", "TALES", "TERESA"],
+            U: ["URSULA", "URIEL", "ULISSES", "UBIRATAN"],
+            V: ["VITORIA", "VINICIUS", "VANESSA", "VALERIA", "VICTOR", "VERA"],
+            W: ["WESLEY", "WENDY", "WILLIAM", "WAGNER", "WALLACE"],
+            X: ["XUXA", "XAVIER", "XIMENA"],
+            Y: ["YARA", "YURI", "YASMIN", "YAN", "YAGO"],
+            Z: ["ZE", "ZULEIKA", "ZECA", "ZAIRA", "ZACARIAS"],
+          },
+          cidadePais: {
+            A: ["ALEMANHA", "ARGENTINA", "ARACAJU", "ANGOLA", "AUSTRALIA", "AUSTRIA", "ATENAS"],
+            B: ["BRASIL", "BELGICA", "BELEM", "BOLIVIA", "BERLIM", "BOGOTA", "BUENOS AIRES"],
+            C: ["CANADA", "CHILE", "CURITIBA", "CHINA", "COLOMBIA", "CROACIA", "CAIRO"],
+            D: ["DINAMARCA", "DUBAI", "DOHA", "DAMASCO"],
+            E: ["ESPANHA", "EGITO", "ESCOCIA", "EQUADOR", "ESTONIA", "ESTOCOLMO"],
+            F: ["FRANCA", "FINLANDIA", "FORTALEZA", "FLORIANOPOLIS"],
+            G: ["GRECIA", "GANA", "GOIANIA", "GENEBRA"],
+            H: ["HOLANDA", "HUNGRIA", "HAVAI", "HELSINQUE"],
+            I: ["ITALIA", "ISLANDIA", "INDIA", "IRLANDA", "ISRAEL"],
+            J: ["JAPAO", "JAMAICA", "JOINVILLE", "JOAO PESSOA"],
+            K: ["KUWAIT", "KYOTO", "KIEV", "KIGALI"],
+            L: ["LUXEMBURGO", "LIBANO", "LISBOA", "LONDRES", "LIMA"],
+            M: ["MEXICO", "MARROCOS", "MANAUS", "MADRI", "MACEIO", "MILAO"],
+            N: ["NORUEGA", "NEPAL", "NATAL", "NIGERIA", "NAIROBI"],
+            O: ["OMA", "OSLO", "OLINDA", "OTTAWA"],
+            P: ["PORTUGAL", "PERU", "PARIS", "PORTO ALEGRE", "PANAMA", "PEQUIM"],
+            Q: ["QATAR", "QUEBEC", "QUITO"],
+            R: ["RUSSIA", "ROMENIA", "RECIFE", "RIO DE JANEIRO", "ROMA"],
+            S: ["SUECIA", "SUICA", "SALVADOR", "SEUL", "SIDNEY", "SANTIAGO"],
+            T: ["TURQUIA", "TAILANDIA", "TOQUIO", "TORONTO", "TUNISIA"],
+            U: ["URUGUAI", "UGANDA", "UBERLANDIA", "UCRANIA"],
+            V: ["VENEZUELA", "VIETNA", "VITORIA", "VIENA", "VARSOVIA"],
+            W: ["WASHINGTON", "WALES", "WELLINGTON", "WUHAN"],
+            X: ["XANGAI", "XIQUE-XIQUE", "XIAN"],
+            Y: ["YOKOHAMA", "YORK", "YAUNDE"],
+            Z: ["ZAMBIA", "ZIMBABUE", "ZURIQUE", "ZAGREB"],
+          },
+          animal: {
+            A: ["ANTA", "ARARA", "ABELHA", "AGUIA", "AVESTRUZ", "ALCE", "ARANHA"],
+            B: ["BALEIA", "BESOURO", "BODE", "BURRO", "BUFALO", "BORBOLETA", "BABUINO"],
+            C: ["CAVALO", "CAMELO", "CORUJA", "CACHORRO", "COBRA", "COELHO", "CAPIVARA"],
+            D: ["DROMEDARIO", "DONINHA", "DRAGAO", "DELFIM", "DINOSSAURO"],
+            E: ["ELEFANTE", "ESQUILO", "EMA", "ENGUIA", "ESCORPIAO"],
+            F: ["FOCA", "FALCAO", "FURAO", "FORMIGA", "FAISAO", "FLAMINGO"],
+            G: ["GATO", "GIRAFA", "GOLFINHO", "GALO", "GALINHA", "GAMBA", "GAVIAO"],
+            H: ["HIPOPOTAMO", "HIENA", "HAMSTER", "HARPIA"],
+            I: ["IGUANA", "IMPALA", "INHAMBU", "IENA"],
+            J: ["JACARE", "JAGUATIRICA", "JABUTI", "JUMENTO", "JOANINHA"],
+            K: ["KIWI", "KRILL", "KOALA"],
+            L: ["LEAO", "LOBO", "LONTRA", "LAGARTO", "LEOPARDO", "LHAMA"],
+            M: ["MACACO", "MORCEGO", "MORSA", "MULA", "MICO", "MARRECO"],
+            N: ["NAJA", "NARVAL", "NAMBU", "NUTRIA"],
+            O: ["ONCA", "OVELHA", "OURICO", "ORCA", "OSGA"],
+            P: ["PATO", "PANDA", "PINGUIM", "PORCO", "PAVAO", "PANTERA", "POLVO"],
+            Q: ["QUATI", "QUERO-QUERO", "QUOKKA"],
+            R: ["RATO", "RAPOSA", "RINOCERONTE", "RA", "RENA"],
+            S: ["SAPO", "SARDINHA", "SURICATE", "SALMAO", "SAGUIN"],
+            T: ["TATU", "TIGRE", "TUCANO", "TOURO", "TARTARUGA", "TOPEIRA"],
+            U: ["URSO", "URUBU", "UNICORNIO", "URUTU"],
+            V: ["VACA", "VEADO", "VIUVA-NEGRA", "VESPA", "VAMPIRO"],
+            W: ["WALLABY", "WOMBAT", "WAPITI"],
+            X: ["XIMANGO", "XARU", "XENOPUS"],
+            Y: ["YAK", "YORKSHIRE"],
+            Z: ["ZEBRA", "ZANGAO", "ZORRILHO", "ZORRO"],
+          },
+          fruta: {
+            A: ["ABACAXI", "ACEROLA", "AMORA", "ABACATE", "AMEIXA", "ATEMOIA"],
+            B: ["BANANA", "BERGAMOTA", "BURITI", "BACURI"],
+            C: ["CEREJA", "COCO", "CAJU", "CARAMBOLA", "CAQUI", "CUPUACU"],
+            D: ["DAMASCO", "DENDE", "DURIAN"],
+            E: ["EMBAUBA", "ESPINAFRE", "FIGO"],
+            F: ["FIGO", "FRAMBOESA", "FEIJOA", "FRUTA-DO-CONDE"],
+            G: ["GOIABA", "GRAVIOLA", "GROSELHA", "GENIPAPO"],
+            H: ["HERA", "HORTELA"],
+            I: ["INGA", "IMBU"],
+            J: ["JAMBO", "JABUTICABA", "JACA", "JENIPAPO"],
+            K: ["KIWI", "KINKAN", "KUMQUAT"],
+            L: ["LIMAO", "LARANJA", "LICHIA", "LIMA"],
+            M: ["MANGA", "MELANCIA", "MORANGO", "MARACUJA", "MACA", "MELAO"],
+            N: ["NECTARINA", "NESPERA", "NONI"],
+            O: ["OLIVEIRA", "OITI"],
+            P: ["PERA", "PESSEGO", "PITANGA", "PITAYA", "PEQUI"],
+            Q: ["QUIABO", "QUINCE"],
+            R: ["ROMA", "RAMBAI"],
+            S: ["SERIGUELA", "SAPOTI", "SORVA", "SIRIGUELA"],
+            T: ["TANGERINA", "TAMARA", "TOMATE", "TAMARINDO"],
+            U: ["UVA", "UMBU", "UVAIA"],
+            V: ["VAGEM", "VELUDO"],
+            W: ["WALNUT"],
+            X: ["XIXA", "XEREZ"],
+            Y: ["YUZU", "YANGMEI"],
+            Z: ["ZIMBRO", "ZAPOTE"],
+          },
+          objeto: {
+            A: ["ANEL", "APITO", "ALICATE", "ABAJUR", "AGULHA", "ANCORA"],
+            B: ["BOLA", "BULE", "BUSSOLA", "BOLSA", "BALDE", "BOTA"],
+            C: ["CADEIRA", "COPO", "CADERNO", "COLHER", "CHAVE", "CAMA"],
+            D: ["DADO", "DETECTOR", "DIARIO", "DISCO", "DRONE"],
+            E: ["ESCADA", "ESPELHO", "ENVELOPE", "ESPONJA", "ESTOJO"],
+            F: ["FACA", "FUNIL", "FLAUTA", "FERRO", "FIO", "FOGAO"],
+            G: ["GARFO", "GAVETA", "GUITARRA", "GIZ", "GAIOLA"],
+            H: ["HARPA", "HOLOFOTE", "HIDRANTE", "HELICOPTERO"],
+            I: ["IMA", "ISQUEIRO", "INCENSARIO"],
+            J: ["JARRA", "JANELA", "JOYSTICK", "JORNAL"],
+            K: ["KART", "KEYBOARD", "KIT"],
+            L: ["LAPIS", "LANTERNA", "LIXEIRA", "LIVRO", "LUPA"],
+            M: ["MESA", "MARTELO", "MOCHILA", "MALA", "MICROFONE"],
+            N: ["NAVIO", "NAVALHA", "NOTEBOOK"],
+            O: ["OCULOS", "ODRE", "OCARINA"],
+            P: ["PANELA", "PENTE", "PINCEL", "PRATO", "PORTA"],
+            Q: ["QUADRO", "QUEBRA-CABECA", "QUIMONO"],
+            R: ["RELOGIO", "RADIO", "REGUA", "RODA", "ROUPA"],
+            S: ["SOFA", "SERRA", "SACOLA", "SAPATO", "SINO"],
+            T: ["TELEFONE", "TESOURA", "TAPETE", "TECLADO", "TELA"],
+            U: ["URNA", "UNIFORME", "USINA"],
+            V: ["VASO", "VELA", "VIOLAO", "VIDRO", "VASSOURA"],
+            W: ["WEBCAM", "WALKIE-TALKIE", "WOK"],
+            X: ["XICARA", "XILOFONE", "XADREZ"],
+            Y: ["YACHT", "YOYO", "YARN"],
+            Z: ["ZIPER", "ZINCO", "ZARELHO"],
+          },
+          cor: {
+            A: ["AZUL", "AMARELO", "AMBAR", "AMEIXA", "AQUA"],
+            B: ["BRANCO", "BEGE", "BORDO", "BRONZE"],
+            C: ["CINZA", "CORAL", "CARAMELO", "CIANO", "CREME"],
+            D: ["DOURADO", "DAMASCO", "DIAMANTE"],
+            E: ["ESMERALDA", "ESCARLATE", "EBANO"],
+            F: ["FERRUGEM", "FUCSIA", "FLAMINGO"],
+            G: ["GRENA", "GELO", "GRAFITE"],
+            H: ["HEMATITA", "HORTENCIA", "HALO"],
+            I: ["INDIGO", "MARFIM", "IRIS"],
+            J: ["JADE", "JAMBO", "JEANS"],
+            K: ["KHAKI"],
+            L: ["LILAS", "LARANJA", "LAVANDA", "LIMAO"],
+            M: ["MARROM", "MOSTARDA", "MAGENTA", "MARFIM"],
+            N: ["NAVAL", "NEVE", "NIQUEL"],
+            O: ["OCRE", "OURO", "OLIVA"],
+            P: ["PRATA", "PESSEGO", "PEROLA", "PRETO"],
+            Q: ["QUARTZO", "QUEIMADO", "QUINA"],
+            R: ["ROSA", "ROXO", "RUBI"],
+            S: ["SALMAO", "SEPIA", "SAFIRA"],
+            T: ["TURQUESA", "TERRACOTA", "TOPAZIO"],
+            U: ["UVA", "ULTRAVIOLETA", "UMBRA"],
+            V: ["VIOLETA", "VERDE", "VINHO", "VERMELHO"],
+            W: ["WHITE"],
+            X: ["XADREZ", "XISTO"],
+            Y: ["YELLOW"],
+            Z: ["ZINCO", "ZAFIRA", "ZARCAO"],
+          },
+          profissao: {
+            A: ["ARQUITETO", "ADVOGADO", "ATOR", "ATRIZ", "AGRONOMO", "ALFAIATE"],
+            B: ["BOMBEIRO", "BIOLOGO", "BANCARIO", "BARBEIRO"],
+            C: ["COZINHEIRO", "CARPINTEIRO", "CANTOR", "CONTADOR", "CHEF"],
+            D: ["DENTISTA", "DETETIVE", "DESIGNER", "DOUTOR"],
+            E: ["ENFERMEIRO", "ENGENHEIRO", "ESCRITOR", "ELETRICISTA"],
+            F: ["FOTOGRAFO", "FAZENDEIRO", "FARMACEUTICO", "FISICO"],
+            G: ["GARCOM", "GEOLOGO", "GARI", "GERENTE"],
+            H: ["HISTORIADOR", "HOTELARIA", "HERBALISTA"],
+            I: ["ILUSTRADOR", "INSPETOR", "INTERPRETE", "INFORMATICO"],
+            J: ["JORNALISTA", "JUIZ", "JARDINEIRO"],
+            K: ["KARATECA"],
+            L: ["LIXEIRO", "LOCUTOR", "LUTADOR", "LEILOEIRO"],
+            M: ["MEDICO", "MOTORISTA", "MECANICO", "MUSICO"],
+            N: ["NUTRICIONISTA", "NOTARIO", "NAVEGADOR"],
+            O: ["OPERADOR", "OFTALMOLOGISTA", "ORADOR"],
+            P: ["PROFESSOR", "PADEIRO", "PILOTO", "PINTOR", "POLICIAL"],
+            Q: ["QUIMICO", "QUIROPRAXISTA", "QUITUTEIRO"],
+            R: ["ROTEIRISTA", "REPORTER", "RECEPCIONISTA"],
+            S: ["SOLDADO", "SOCIOLOGO", "SERRALHEIRO", "SECRETARIO"],
+            T: ["TAXISTA", "TRADUTOR", "TECNICO"],
+            U: ["URBANISTA", "UFOLOGO", "URDIDOR"],
+            V: ["VETERINARIO", "VENDEDOR", "VIGILANTE"],
+            W: ["WEBDESIGNER", "WELDER", "WRITER"],
+            X: ["XILOGRAVADOR", "XERIFE", "XADREZISTA"],
+            Y: ["YOUTUBER"],
+            Z: ["ZELADOR", "ZOOTECNISTA", "ZAGUEIRO"],
+          },
+        };
 
-        const dictList = BUILTIN_DICTIONARY[categoryId]?.[target] || [];
-        const inDict = dictList.some((entry) => normalizeText(entry) === norm);
-        if (inDict) return { status: "valid", reason: "Dicionário" };
-
-        // Se não consta no dicionário completo da categoria, marca como inválida (0 pts)
-        // para não aprovar trechos/metades como "Lu" ou "Li" automaticamente;
-        // o Administrador ainda pode revisar e aplicar 0 / 5 / 10 pts se for palavra válida fora da lista.
-        return { status: "invalid", reason: "Fora do dicionário" };
-      }
-
-        function computeRoundBreakdown(roomState, letter) {
-          const participants = getEffectiveParticipants(roomState);
-          const submissions = roomState.submissions || {};
-          const overrides = roomState.overrides || {};
+        function checkAnswerStrict(rawWord, categoryId, letter) {
+          const clean = String(rawWord || "").trim();
           const target = normalizeText(letter).slice(0, 1);
-
-          const countsByCat = {};
-          CATEGORIES.forEach((cat) => {
-            countsByCat[cat.id] = {};
-            participants.forEach((p) => {
-              const raw = (submissions[p.id]?.[cat.id] || "").trim();
-              const check = checkDictionaryAndHeuristics(raw, cat.id, target);
-              if (check.status === "valid") {
-                const key = normalizeText(raw);
-                countsByCat[cat.id][key] = (countsByCat[cat.id][key] || 0) + 1;
-              }
-            });
-          });
-
-          const byUser = {};
-          participants.forEach((p) => {
-            const userAns = submissions[p.id] || {};
-            const userOverrides = overrides[p.id] || {};
-            const breakdown = {};
-            let total = 0;
-
-            CATEGORIES.forEach((cat) => {
-              const raw = (userAns[cat.id] || "").trim();
-              const check = checkDictionaryAndHeuristics(raw, cat.id, target);
-              const isValid = check.status === "valid";
-              const needsReview = false;
-              const key = normalizeText(raw);
-              const isRepeated = isValid && (countsByCat[cat.id][key] || 0) > 1;
-              const autoPts = !isValid ? 0 : isRepeated ? 5 : 10;
-              const overrideVal = userOverrides[cat.id];
-              const pts = typeof overrideVal === "number" ? overrideVal : autoPts;
-
-              breakdown[cat.id] = { raw, isValid, needsReview, reason: check.reason, isRepeated, autoPts, pts };
-              total += pts;
-            });
-
-            byUser[p.id] = { total, breakdown };
-          });
-
-          return byUser;
+          if (!clean || !target) return { valid: false, reason: "Vazia" };
+          const norm = normalizeText(clean);
+          const lettersOnly = norm.replace(/[^A-Z]/g, "");
+          if (lettersOnly.length < 2) return { valid: false, reason: "Incompleta" };
+          if (!norm.startsWith(target)) return { valid: false, reason: "Letra errada" };
+          if (/^(.)\1+$/.test(lettersOnly)) return { valid: false, reason: "Inválida" };
+          const dictList = BUILTIN_DICTIONARY[categoryId]?.[target] || [];
+          const inDict = dictList.some((entry) => normalizeText(entry) === norm);
+          if (inDict) return { valid: true, reason: "Dicionário" };
+          return { valid: false, reason: "Fora do dicionário" };
         }
 
         function scoreAnswersForUser(letter, userAnswers = {}, overrides = {}) {
-          const target = normalizeText(letter).slice(0, 1);
           const breakdown = {};
           let total = 0;
           CATEGORIES.forEach((cat) => {
             const raw = (userAnswers[cat.id] || "").trim();
-            const check = checkDictionaryAndHeuristics(raw, cat.id, target);
-            const autoPts = check.status === "invalid" ? 0 : 10;
+            const check = checkAnswerStrict(raw, cat.id, letter);
             const overrideVal = overrides[cat.id];
-            const pts = typeof overrideVal === "number" ? overrideVal : autoPts;
-            breakdown[cat.id] = { raw, isValid: check.status === "valid", needsReview: check.status === "review", reason: check.reason, pts };
+            const pts = typeof overrideVal === "number" ? overrideVal : check.valid ? 10 : 0;
+            breakdown[cat.id] = { raw, autoValid: check.valid, reason: check.reason, pts };
             total += pts;
           });
           return { total, breakdown };
@@ -978,11 +935,12 @@
 
         function finalizeRoundState(currentRoom) {
           const participants = getEffectiveParticipants(currentRoom);
-          const computed = computeRoundBreakdown(currentRoom, currentRoom.currentLetter);
           const nextScores = { ...(currentRoom.scores || {}) };
           const roundSummary = [];
           participants.forEach((p) => {
-            const { total, breakdown } = computed[p.id] || { total: 0, breakdown: {} };
+            const userAns = currentRoom.submissions?.[p.id] || {};
+            const userOverrides = currentRoom.overrides?.[p.id] || {};
+            const { total, breakdown } = scoreAnswersForUser(currentRoom.currentLetter, userAns, userOverrides);
             nextScores[p.id] = (nextScores[p.id] || 0) + total;
             roundSummary.push({ userId: p.id, name: p.name, avatar: p.avatar || "adult_alt", total, breakdown });
           });
@@ -996,13 +954,19 @@
               results: roundSummary,
             },
           ];
-          return {
-            ...currentRoom,
-            phase: isLastRound ? "finished" : "review",
-            scores: nextScores,
-            history: nextHistory,
-            updatedAt: Date.now(),
-          };
+          return { ...currentRoom, phase: isLastRound ? "finished" : "review", scores: nextScores, history: nextHistory, updatedAt: Date.now() };
+        }
+
+        function getEffectiveParticipants(roomState) {
+          const active = Array.isArray(roomState.activeUsers) ? roomState.activeUsers : [];
+          if (roomState.gameMode === "solo") {
+            const adminInActive = active.find((u) => u.role === "admin");
+            if (adminInActive) return [adminInActive];
+            if (currentUser?.role === "admin") return [currentUser];
+            return [];
+          }
+          if (roomState.adminPlaysToo) return active;
+          return active.filter((u) => u.role !== "admin");
         }
 
         const loggedCount = useMemo(() => {
@@ -1584,10 +1548,12 @@
                     <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       {CATEGORIES.map((cat) => {
                         const val = answers[cat.id] || "";
+                        const isValidNow = Boolean(val.trim()) && normalizeText(val).startsWith(normalizeText(room.currentLetter).slice(0, 1));
                         return (
                           <div key={cat.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
                             <div className="flex items-center justify-between">
                               <label className="text-xs font-bold uppercase tracking-wider text-slate-600">{cat.label}</label>
+                              
                             </div>
                             <input type="text" value={val} onChange={(e) => handleAnswerChange(cat.id, e.target.value)} placeholder={`Palavra com ${room.currentLetter}...`} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                           </div>
@@ -1599,11 +1565,12 @@
                   {(room.phase === "review" || room.phase === "finished") && (() => {
                     const lastHistory = (room.history || [])[room.history.length - 1];
                     const reviewLetter = (room.currentLetter || lastHistory?.letter || rouletteLetter || "").trim().toUpperCase();
-                    const computed = computeRoundBreakdown(room, reviewLetter);
                     return (
                       <section className="space-y-4">
                         {effectiveParticipants.map((p) => {
-                          const { total, breakdown } = computed[p.id] || { total: 0, breakdown: {} };
+                          const userAns = room.submissions?.[p.id] || {};
+                          const userOverrides = room.overrides?.[p.id] || {};
+                          const { total, breakdown } = scoreAnswersForUser(reviewLetter, userAns, userOverrides);
                           return (
                             <div key={p.id} className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
                               <div className="flex items-center justify-between">
@@ -1612,33 +1579,29 @@
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {CATEGORIES.map((cat) => {
-                                  const item = breakdown[cat.id] || { raw: "", isValid: false, needsReview: false, pts: 0 };
+                                  const item = breakdown[cat.id] || { raw: "", autoValid: false, reason: "Vazia", pts: 0 };
                                   const isZero = item.pts === 0;
-                                  const isReview = Boolean(item.needsReview) && typeof (room.overrides?.[p.id]?.[cat.id]) !== "number";
-                                  const suggestion = (isZero || isReview) ? getEducationalSuggestion(reviewLetter, cat.id) : null;
-                                  const badgeText = isReview
-                                    ? `Conferir • ${item.pts} pts`
-                                    : item.pts === 10
-                                      ? "Única • 10 pts"
-                                      : item.pts === 5
-                                        ? "Repetida • 5 pts"
-                                        : `${item.reason || "Inválida/Vazia"} • 0 pts`;
+                                  const suggestion = isZero ? getEducationalSuggestion(reviewLetter, cat.id) : null;
                                   return (
                                     <div key={cat.id} className="rounded-2xl border border-slate-200 p-3.5 space-y-1.5 bg-slate-50/50">
                                       <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-bold uppercase tracking-wider text-slate-600">{cat.label}</span>
-                                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isReview ? "bg-sky-100 text-sky-800" : item.pts === 10 ? "bg-emerald-100 text-emerald-800" : item.pts === 5 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"}`}>
-                                          {badgeText}
+                                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${item.pts === 10 ? "bg-emerald-100 text-emerald-800" : item.pts === 5 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"}`}>
+                                          {isZero ? "Inválida/Vazia" : "Válida"} • {item.pts} pts
                                         </span>
                                       </div>
                                       <p className={`text-sm font-semibold ${isZero ? "line-through text-rose-600" : "text-slate-900"}`}>{item.raw || "(sem resposta)"}</p>
-                                      {(isZero || isReview) && suggestion && (
+                                      {suggestion ? (
                                         <p className="text-xs text-emerald-700 font-medium flex items-center gap-1"><BookOpen size={13} /> Sugestão para aprender: <span className="font-bold">{suggestion}</span></p>
+                                      ) : (
+                                        <p className="text-xs text-slate-500 italic">Sem sugestão disponível (nenhuma opção cadastrada com a letra {reviewLetter || "—"})</p>
                                       )}
                                       {isAdmin && (
                                         <div className="pt-1.5 flex gap-1.5">
                                           {[0, 5, 10].map((pts) => (
-                                            <button key={pts} type="button" onClick={() => handleOverridePoints(p.id, cat.id, pts)} className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${item.pts === pts ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}>{pts} pts</button>
+                                            <button key={pts} type="button" onClick={() => handleOverridePoints(p.id, cat.id, pts)} className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${item.pts === pts ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}>
+                                              {pts} pts
+                                            </button>
                                           ))}
                                         </div>
                                       )}
@@ -1652,6 +1615,8 @@
                       </section>
                     );
                   })()}
+                </div>
+              )}
 
               {activeTab === "ranking" && (
                 <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
