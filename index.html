@@ -80,7 +80,7 @@
     <div id="boot-error" style="display:none;max-width:680px;margin:32px auto;padding:20px;border-radius:16px;background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d;font-family:system-ui,sans-serif;">
       <h2 style="margin:0 0 8px;font-size:18px;font-weight:700;">Não foi possível iniciar o aplicativo</h2>
       <p style="margin:0 0 12px;font-size:14px;">Ocorreu um erro ao carregar a página. Veja o detalhe abaixo:</p>
-      <pre id="boot-error-detail" style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:10px;border:1px solid #fee2e2;font-size:12px;"></pre>
+      <pre id="boot-error-detail" style="white:pre-wrap;background:#fff;padding:12px;border-radius:10px;border:1px solid #fee2e2;font-size:12px;"></pre>
     </div>
 
     <script>
@@ -103,9 +103,7 @@
       })();
     </script>
 
-    <!-- =====================================================
-         1) ÁREA DO FIREBASE (configurado com suas chaves reais)
-         ===================================================== -->
+    <!-- 1) ÁREA DO FIREBASE -->
     <script>
       window.__firebase_config = {
         apiKey: "AIzaSyDnd-hfXDlY4dEvqwO_kd_34CBPD_ajHrs",
@@ -211,9 +209,7 @@
       }
     </script>
 
-    <!-- =====================================================
-         2) ÁREA DO JOGO — ARQUIVO ÚNICO (Adedonha em Família)
-         ===================================================== -->
+    <!-- 2) ÁREA DO JOGO -->
     <script type="text/babel">
       const { useState, useEffect, useRef, useMemo } = React;
 
@@ -234,9 +230,7 @@
               <div className="min-h-screen bg-rose-50 flex items-center justify-center p-4">
                 <div className="max-w-lg w-full bg-white border border-rose-200 rounded-3xl p-6 shadow space-y-4">
                   <h2 className="text-lg font-bold text-rose-700">Ops! O aplicativo encontrou um erro</h2>
-                  <p className="text-sm text-slate-600">
-                    Para evitar tela em branco, o erro foi capturado:
-                  </p>
+                  <p className="text-sm text-slate-600">Para evitar tela em branco, o erro foi capturado:</p>
                   <pre className="text-xs bg-rose-50 border border-rose-100 rounded-xl p-3 text-rose-900 overflow-x-auto">
                     {this.state.errorMessage}
                   </pre>
@@ -264,18 +258,7 @@
       }
 
       const IconBase = ({ size = 18, className = "", children }) => (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width={size}
-          height={size}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={className}
-        >
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
           {children}
         </svg>
       );
@@ -309,15 +292,9 @@
       const Trash2 = (p) => <IconBase {...p}><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></IconBase>;
 
       const safeStorage = {
-        get(key) {
-          try { return window.localStorage.getItem(key); } catch { return null; }
-        },
-        set(key, val) {
-          try { window.localStorage.setItem(key, val); } catch {}
-        },
-        remove(key) {
-          try { window.localStorage.removeItem(key); } catch {}
-        },
+        get(key) { try { return window.localStorage.getItem(key); } catch { return null; } },
+        set(key, val) { try { window.localStorage.setItem(key, val); } catch {} },
+        remove(key) { try { window.localStorage.removeItem(key); } catch {} },
       };
 
       function playTone(type = "click") {
@@ -359,6 +336,17 @@
         return String(str).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
       }
 
+      function isValidWordForLetter(rawWord, letter) {
+        const clean = String(rawWord || "").trim();
+        const target = normalizeText(letter).slice(0, 1);
+        if (!clean || !target) return false;
+        const norm = normalizeText(clean);
+        const letterCount = (norm.match(/[A-Z]/g) || []).length;
+        // Exige pelo menos 2 letras para não aceitar letra solta (ex.: "U")
+        if (letterCount < 2) return false;
+        return norm.startsWith(target);
+      }
+
       const AVATAR_OPTIONS = [
         { id: "grandma", emoji: "👵", label: "Vovó", group: "familia" },
         { id: "grandpa", emoji: "👴", label: "Vovô", group: "familia" },
@@ -395,42 +383,48 @@
       const RARE_LETTERS = new Set(["K", "W", "Y"]);
 
       const SUGGESTIONS_DB = {
-        A: { nome: "Ana", cidadePais: "Alemanha", animal: "Anta", fruta: "Abacaxi", objeto: "Anel", cor: "Azul", profissao: "Arquiteto" },
-        B: { nome: "Bruno", cidadePais: "Brasil", animal: "Baleia", fruta: "Banana", objeto: "Bola", cor: "Branco", profissao: "Bombeiro" },
-        C: { nome: "Carla", cidadePais: "Canadá", animal: "Cavalo", fruta: "Cereja", objeto: "Cadeira", cor: "Cinza", profissao: "Cozinheiro" },
-        D: { nome: "Daniel", cidadePais: "Dinamarca", animal: "Dromedário", fruta: "Damasco", objeto: "Dado", cor: "Dourado", profissao: "Dentista" },
-        E: { nome: "Eduarda", cidadePais: "Espanha", animal: "Elefante", fruta: "Embaúba", objeto: "Escada", cor: "Esmeralda", profissao: "Enfermeiro" },
-        F: { nome: "Fábio", cidadePais: "França", animal: "Foca", fruta: "Figo", objeto: "Faca", cor: "Ferrugem", profissao: "Fotógrafo" },
-        G: { nome: "Gabriel", cidadePais: "Grécia", animal: "Gato", fruta: "Goiaba", objeto: "Garfo", cor: "Grená", profissao: "Garçom" },
-        H: { nome: "Helena", cidadePais: "Holanda", animal: "Hipopótamo", fruta: "Hera-fruta", objeto: "Harpa", cor: "Hematita", profissao: "Historiador" },
-        I: { nome: "Igor", cidadePais: "Itália", animal: "Iguana", fruta: "Ingá", objeto: "Imã", cor: "Índigo", profissao: "Ilustrador" },
-        J: { nome: "Júlia", cidadePais: "Japão", animal: "Jacaré", fruta: "Jambo", objeto: "Jarra", cor: "Jade", profissao: "Jornalista" },
-        K: { nome: "Kevin", cidadePais: "Kuwait", animal: "Kiwi (ave)", fruta: "Kiwi", objeto: "Kart", cor: null, profissao: null },
-        L: { nome: "Lucas", cidadePais: "Luxemburgo", animal: "Leão", fruta: "Limão", objeto: "Lápis", cor: "Lilás", profissao: "Lixeiro" },
-        M: { nome: "Maria", cidadePais: "México", animal: "Macaco", fruta: "Manga", objeto: "Mesa", cor: "Marrom", profissao: "Médico" },
-        N: { nome: "Natália", cidadePais: "Noruega", animal: "Naja", fruta: "Nectarina", objeto: "Navio", cor: "Naval", profissao: "Nutricionista" },
-        O: { nome: "Otávio", cidadePais: "Omã", animal: "Onça", fruta: "Oliveira-fruta", objeto: "Óculos", cor: "Ocre", profissao: "Operador" },
-        P: { nome: "Paula", cidadePais: "Portugal", animal: "Pato", fruta: "Pera", objeto: "Panela", cor: "Prata", profissao: "Professor" },
-        Q: { nome: "Quitéria", cidadePais: "Qatar", animal: "Quati", fruta: "Quiabo-fruta", objeto: "Quadro", cor: "Quartzo", profissao: "Químico" },
-        R: { nome: "Rafael", cidadePais: "Rússia", animal: "Rato", fruta: "Romã", objeto: "Relógio", cor: "Rosa", profissao: "Roteirista" },
-        S: { nome: "Sofia", cidadePais: "Suécia", animal: "Sapo", fruta: "Seriguela", objeto: "Sofá", cor: "Salmão", profissao: "Soldado" },
-        T: { nome: "Tiago", cidadePais: "Turquia", animal: "Tatu", fruta: "Tangerina", objeto: "Telefone", cor: "Turquesa", profissao: "Taxista" },
-        U: { nome: "Úrsula", cidadePais: "Uruguai", animal: "Urso", fruta: "Uva", objeto: "Urna", cor: "Uva", profissao: "Urbanista" },
-        V: { nome: "Vitória", cidadePais: "Venezuela", animal: "Vaca", fruta: "Vagem", objeto: "Vaso", cor: "Violeta", profissao: "Veterinário" },
-        W: { nome: "Wesley", cidadePais: "Washington", animal: "Wallaby", fruta: null, objeto: "Webcam", cor: null, profissao: "Webdesigner" },
-        X: { nome: "Xuxa", cidadePais: "Xangai", animal: "Ximango", fruta: "Xixá", objeto: "Xícara", cor: "Xadrez", profissao: "Xilogravador" },
-        Y: { nome: "Yara", cidadePais: "Yokohama", animal: "Yak", fruta: "Yuzu", objeto: "Yacht", cor: null, profissao: "Youtuber" },
-        Z: { nome: "Zé", cidadePais: "Zâmbia", animal: "Zebra", fruta: "Zimbro", objeto: "Zíper", cor: "Zinco", profissao: "Zelador" },
+        A: { nome: ["Ana", "Alice", "Arthur"], cidadePais: ["Alemanha", "Argentina", "Aracaju"], animal: ["Anta", "Arara", "Abelha"], fruta: ["Abacaxi", "Acerola", "Amora"], objeto: ["Anel", "Apito", "Alicate"], cor: ["Azul", "Amarelo", "Âmbar"], profissao: ["Arquiteto", "Advogado", "Ator"] },
+        B: { nome: ["Bruno", "Beatriz", "Bento"], cidadePais: ["Brasil", "Bélgica", "Belém"], animal: ["Baleia", "Besouro", "Bode"], fruta: ["Banana", "Bergamota", "Buriti"], objeto: ["Bola", "Bule", "Bússola"], cor: ["Branco", "Bege", "Bordô"], profissao: ["Bombeiro", "Biologo", "Bancário"] },
+        C: { nome: ["Carla", "Caio", "Clara"], cidadePais: ["Canadá", "Chile", "Curitiba"], animal: ["Cavalo", "Camelo", "Coruja"], fruta: ["Cereja", "Coco", "Caju"], objeto: ["Cadeira", "Copo", "Caderno"], cor: ["Cinza", "Coral", "Caramelo"], profissao: ["Cozinheiro", "Carpinteiro", "Cantor"] },
+        D: { nome: ["Daniel", "Débora", "Davi"], cidadePais: ["Dinamarca", "Dubai", "Recife-D"], animal: ["Dromedário", "Doninha", "Dragão"], fruta: ["Damasco", "Dende", "Durian"], objeto: ["Dado", "Detector", "Diário"], cor: ["Dourado", "Damasco", "Diamante"], profissao: ["Dentista", "Detetive", "Designer"] },
+        E: { nome: ["Eduarda", "Enzo", "Elisa"], cidadePais: ["Espanha", "Egito", "Escócia"], animal: ["Elefante", "Esquilo", "Ema"], fruta: ["Embaúba", "Espinafre-fruta", "Figo-E"], objeto: ["Escada", "Espelho", "Envelope"], cor: ["Esmeralda", "Escarlate", "Ébano"], profissao: ["Enfermeiro", "Engenheiro", "Escritor"] },
+        F: { nome: ["Fábio", "Fernanda", "Felipe"], cidadePais: ["França", "Finlândia", "Fortaleza"], animal: ["Foca", "Falcão", "Furão"], fruta: ["Figo", "Framboesa", "Feijoa"], objeto: ["Faca", "Funil", "Flauta"], cor: ["Ferrugem", "Fúcsia", "Flamingo"], profissao: ["Fotógrafo", "Fazendeiro", "Farmacêutico"] },
+        G: { nome: ["Gabriel", "Giovana", "Gustavo"], cidadePais: ["Grécia", "Gana", "Goiânia"], animal: ["Gato", "Girafa", "Golfinho"], fruta: ["Goiaba", "Graviola", "Groselha"], objeto: ["Garfo", "Gaveta", "Guitarra"], cor: ["Grená", "Gelo", "Grafite"], profissao: ["Garçom", "Geólogo", "Gari"] },
+        H: { nome: ["Helena", "Henrique", "Hugo"], cidadePais: ["Holanda", "Hungria", "Havaí"], animal: ["Hipopótamo", "Hiena", "Hamster"], fruta: ["Hera-fruta", "Figo-H", "Coco-H"], objeto: ["Harpa", "Holofote", "Hidrante"], cor: ["Hematita", "Hortência", "Halo"], profissao: ["Historiador", "Hotelaria", "Herbalista"] },
+        I: { nome: ["Igor", "Isabela", "Ivan"], cidadePais: ["Itália", "Islândia", "Índia"], animal: ["Iguana", "Impala", "Inhambu"], fruta: ["Ingá", "Imbu", "Figo-I"], objeto: ["Imã", "Isqueiro", "Incensário"], cor: ["Índigo", "Marfim-I", "Iris"], profissao: ["Ilustrador", "Inspetor", "Intérprete"] },
+        J: { nome: ["Júlia", "João", "Joaquim"], cidadePais: ["Japão", "Jamaica", "Joinville"], animal: ["Jacaré", "Jaguatirica", "Jabuti"], fruta: ["Jambo", "Jabuticaba", "Jaca"], objeto: ["Jarra", "Janela", "Joystick"], cor: ["Jade", "Jambo", "Jeans"], profissao: ["Jornalista", "Juiz", "Jardineiro"] },
+        K: { nome: ["Kevin", "Karen", "Kai"], cidadePais: ["Kuwait", "Quênia-K", "Kyoto"], animal: ["Kiwi", "Coala-K", "Krill"], fruta: ["Kiwi", "Kinkan", "Kumquat"], objeto: ["Kart", "Keyboard", "Kit"], cor: [], profissao: [] },
+        L: { nome: ["Lucas", "Laura", "Leonardo"], cidadePais: ["Luxemburgo", "Líbano", "Lisboa"], animal: ["Leão", "Lobo", "Lontra"], fruta: ["Limão", "Laranja", "Lichia"], objeto: ["Lápis", "Lanterna", "Lixeira"], cor: ["Lilás", "Laranja", "Lavanda"], profissao: ["Lixeiro", "Locutor", "Lutador"] },
+        M: { nome: ["Maria", "Miguel", "Mariana"], cidadePais: ["México", "Marrocos", "Manaus"], animal: ["Macaco", "Morcego", "Morsa"], fruta: ["Manga", "Melancia", "Morango"], objeto: ["Mesa", "Martelo", "Mochila"], cor: ["Marrom", "Mostarda", "Magenta"], profissao: ["Médico", "Motorista", "Mecânico"] },
+        N: { nome: ["Natália", "Nicolas", "Nina"], cidadePais: ["Noruega", "Nepal", "Natal"], animal: ["Naja", "Narval", "Nambu"], fruta: ["Nectarina", "Nêspera", "Noní"], objeto: ["Navio", "Navalha", "Notebook"], cor: ["Naval", "Neve", "Níquel"], profissao: ["Nutricionista", "Notário", "Navegador"] },
+        O: { nome: ["Otávio", "Olívia", "Oscar"], cidadePais: ["Omã", "Oslo", "Olinda"], animal: ["Onça", "Ovelha", "Ouriço"], fruta: ["Oliveira", "Oiti", "Laranja-O"], objeto: ["Óculos", "Odre", "Ocarina"], cor: ["Ocre", "Ouro", "Oliva"], profissao: ["Operador", "Oftalmologista", "Orador"] },
+        P: { nome: ["Paula", "Pedro", "Patrícia"], cidadePais: ["Portugal", "Peru", "Paris"], animal: ["Pato", "Panda", "Pinguim"], fruta: ["Pera", "Pêssego", "Pitanga"], objeto: ["Panela", "Pente", "Pincel"], cor: ["Prata", "Pêssego", "Pérola"], profissao: ["Professor", "Padeiro", "Piloto"] },
+        Q: { nome: ["Quitéria", "Queiroz", "Quentin"], cidadePais: ["Qatar", "Quebec", "Quito"], animal: ["Quati", "Quero-quero", "Quokka"], fruta: ["Quiabo-fruta", "Quince", "Laranja-Q"], objeto: ["Quadro", "Quebra-cabeça", "Quimono"], cor: ["Quartzo", "Queimado", "Quina"], profissao: ["Químico", "Quiropraxista", "Quituteiro"] },
+        R: { nome: ["Rafael", "Rita", "Rodrigo"], cidadePais: ["Rússia", "Romênia", "Recife"], animal: ["Rato", "Raposa", "Rinoceronte"], fruta: ["Romã", "Rambai", "Figo-R"], objeto: ["Relógio", "Rádio", "Régua"], cor: ["Rosa", "Roxo", "Rubi"], profissao: ["Roteirista", "Repórter", "Recepcionista"] },
+        S: { nome: ["Sofia", "Samuel", "Simone"], cidadePais: ["Suécia", "Suíça", "Salvador"], animal: ["Sapo", "Sardinha", "Suricate"], fruta: ["Seriguela", "Sapoti", "Sorva"], objeto: ["Sofá", "Serra", "Sacola"], cor: ["Salmão", "Sepia", "Safira"], profissao: ["Soldado", "Sociólogo", "Serralheiro"] },
+        T: { nome: ["Tiago", "Tatiana", "Tomas"], cidadePais: ["Turquia", "Tailândia", "Tóquio"], animal: ["Tatu", "Tigre", "Tucano"], fruta: ["Tangerina", "Tâmara", "Tomate"], objeto: ["Telefone", "Tesoura", "Tapete"], cor: ["Turquesa", "Terracota", "Topázio"], profissao: ["Taxista", "Tradutor", "Técnico"] },
+        U: { nome: ["Úrsula", "Uriel", "Ulisses"], cidadePais: ["Uruguai", "Uganda", "Uberlândia"], animal: ["Urso", "Urubu", "Unicórnio"], fruta: ["Uva", "Umbu", "Uvaia"], objeto: ["Urna", "Usina-mini", "Uniforme"], cor: ["Uva", "Ultravioleta", "Umbra"], profissao: ["Urbanista", "Ufólogo", "Urdidor"] },
+        V: { nome: ["Vitória", "Vinícius", "Vanessa"], cidadePais: ["Venezuela", "Vietnã", "Vitória"], animal: ["Vaca", "Veado", "Viúva-negra"], fruta: ["Vagem", "Veludo", "Figo-V"], objeto: ["Vaso", "Vela", "Violão"], cor: ["Violeta", "Verde", "Vinho"], profissao: ["Veterinário", "Vendedor", "Vigilante"] },
+        W: { nome: ["Wesley", "Wendy", "William"], cidadePais: ["Washington", "Varsóvia-W", "Wales"], animal: ["Wallaby", "Wombat", "Wapiti"], fruta: [], objeto: ["Webcam", "Walkie-talkie", "Wok"], cor: [], profissao: ["Webdesigner", "Welder", "Writer"] },
+        X: { nome: ["Xuxa", "Xavier", "Ximena"], cidadePais: ["Xangai", "Xique-Xique", "Xian"], animal: ["Ximango", "Xaru", "Xenopus"], fruta: ["Xixá", "Xerez-fruta", "Figo-X"], objeto: ["Xícara", "Xilofone", "Xadrez-tab"], cor: ["Xadrez", "Xisto", "Xanthic"], profissao: ["Xilogravador", "Xerife", "Xadrezista"] },
+        Y: { nome: ["Yara", "Yuri", "Yasmin"], cidadePais: ["Yokohama", "Iêmen-Y", "York"], animal: ["Yak", "Yorkshire", "Yara-peixe"], fruta: ["Yuzu", "Yangmei", "Figo-Y"], objeto: ["Yacht", "Yoyo", "Yarn"], cor: [], profissao: ["Youtuber", "Yoga-instrutor", "Yachtman"] },
+        Z: { nome: ["Zé", "Zuleika", "Zeca"], cidadePais: ["Zâmbia", "Zimbábue", "Zurique"], animal: ["Zebra", "Zangão", "Zorrilho"], fruta: ["Zimbro", "Zapote", "Figo-Z"], objeto: ["Zíper", "Zinco-barra", "Zarelho"], cor: ["Zinco", "Zafira", "Zarcão"], profissao: ["Zelador", "Zootecnista", "Zagueiro"] },
       };
 
-      function getEducationalSuggestion(letter, categoryId) {
+      function getEducationalSuggestion(letter, categoryId, givenAnswer = "") {
         if (!letter) return null;
         const targetLetter = normalizeText(letter).slice(0, 1);
-        const raw = SUGGESTIONS_DB[targetLetter]?.[categoryId];
-        if (!raw || typeof raw !== "string") return null;
-        const normWord = normalizeText(raw);
-        if (!normWord.startsWith(targetLetter)) return null;
-        return raw;
+        const list = SUGGESTIONS_DB[targetLetter]?.[categoryId] || [];
+        const givenNorm = normalizeText(givenAnswer);
+        const validOptions = list.filter((cand) => {
+          if (!cand || typeof cand !== "string") return false;
+          if (!isValidWordForLetter(cand, targetLetter)) return false;
+          if (givenNorm && normalizeText(cand) === givenNorm) return false;
+          return true;
+        });
+        if (validOptions.length === 0) return null;
+        const seed = (givenNorm.length + targetLetter.charCodeAt(0) + categoryId.length) % validOptions.length;
+        return validOptions[seed];
       }
 
       const DEFAULT_USERS = [
@@ -478,9 +472,7 @@
           try {
             const params = new URLSearchParams(window.location.search);
             return params.get("convite") === "1" || params.get("role") === "guest";
-          } catch {
-            return false;
-          }
+          } catch { return false; }
         }, []);
 
         const [users, setUsers] = useState(() => {
@@ -500,9 +492,7 @@
           try {
             const saved = safeStorage.get("adedonha_remembered_user_v1");
             return saved ? JSON.parse(saved) : null;
-          } catch {
-            return null;
-          }
+          } catch { return null; }
         });
 
         const [loginUsername, setLoginUsername] = useState("");
@@ -693,220 +683,17 @@
           };
         }, [room.phase, room.excludeRareLetters, room.durationMinutes, soundEnabled]);
 
-
-      const BUILTIN_DICTIONARY = {
-        nome: {
-          A: ["ANA", "ALICE", "ARTHUR", "AMANDA", "ANTONIO", "AUGUSTO", "ALBERTO", "ANDRE", "ARIANA"],
-          B: ["BRUNO", "BEATRIZ", "BENTO", "BARBARA", "BERNARDO", "BRENDA", "BENICIO"],
-          C: ["CARLA", "CAIO", "CLARA", "CAMILA", "CARLOS", "CESAR", "CATARINA", "CRISTIANO"],
-          D: ["DANIEL", "DEBORA", "DAVI", "DIEGO", "DANILO", "DIANA", "DORIVAL"],
-          E: ["EDUARDA", "ENZO", "ELISA", "EDUARDO", "ELENA", "EMILIO", "ESTER"],
-          F: ["FABIO", "FERNANDA", "FELIPE", "FLAVIA", "FRANCISCO", "FABIANA", "FRED"],
-          G: ["GABRIEL", "GIOVANA", "GUSTAVO", "GUILHERME", "GILMARIO", "GLORIA", "GIULIA"],
-          H: ["HELENA", "HENRIQUE", "HUGO", "HEITOR", "HELIO", "HILDA"],
-          I: ["IGOR", "ISABELA", "IVAN", "IRIS", "ISABEL", "ITAMAR", "IARA"],
-          J: ["JULIA", "JOAO", "JOAQUIM", "JOSE", "JULIANA", "JESSICA", "JAIME"],
-          K: ["KEVIN", "KAREN", "KAI", "KELVIN", "KIM", "KATIA"],
-          L: ["LUCAS", "LAURA", "LEONARDO", "LUISA", "LUIZ", "LARISSA", "LORENA"],
-          M: ["MARIA", "MIGUEL", "MARIANA", "MARCOS", "MATEUS", "MANUELA", "MURILO"],
-          N: ["NATALIA", "NICOLAS", "NINA", "NATAN", "NELSON", "NADIA"],
-          O: ["OTAVIO", "OLIVIA", "OSCAR", "OCTAVIO", "ODETE", "ORLANDO"],
-          P: ["PAULA", "PEDRO", "PATRICIA", "PAULO", "PIETRA", "PRISCILA", "PABLO"],
-          Q: ["QUITERIA", "QUEIROZ", "QUENTIN", "QUIRINO"],
-          R: ["RAFAEL", "RITA", "RODRIGO", "RENATA", "ROSA", "RICARDO", "RAFAELA"],
-          S: ["SOFIA", "SAMUEL", "SIMONE", "SANDRA", "SERGIO", "SABRINA", "SAULO"],
-          T: ["TIAGO", "TATIANA", "TOMAS", "THAIS", "TEO", "TALES", "TERESA"],
-          U: ["URSULA", "URIEL", "ULISSES", "UBIRATAN"],
-          V: ["VITORIA", "VINICIUS", "VANESSA", "VALERIA", "VICTOR", "VERA"],
-          W: ["WESLEY", "WENDY", "WILLIAM", "WAGNER", "WALLACE"],
-          X: ["XUXA", "XAVIER", "XIMENA"],
-          Y: ["YARA", "YURI", "YASMIN", "YAN", "YAGO"],
-          Z: ["ZE", "ZULEIKA", "ZECA", "ZAIRA", "ZACARIAS"],
-        },
-        cidadePais: {
-          A: ["ALEMANHA", "ARGENTINA", "ARACAJU", "ANGOLA", "AUSTRALIA", "AUSTRIA", "ATENAS"],
-          B: ["BRASIL", "BELGICA", "BELEM", "BOLIVIA", "BERLIM", "BOGOTA", "BUENOS AIRES"],
-          C: ["CANADA", "CHILE", "CURITIBA", "CHINA", "COLOMBIA", "CROACIA", "CAIRO"],
-          D: ["DINAMARCA", "DUBAI", "DOHA", "DAMASCO"],
-          E: ["ESPANHA", "EGITO", "ESCOCIA", "EQUADOR", "ESTONIA", "ESTOCOLMO"],
-          F: ["FRANCA", "FINLANDIA", "FORTALEZA", "FLORIANOPOLIS"],
-          G: ["GRECIA", "GANA", "GOIANIA", "GENEBRA"],
-          H: ["HOLANDA", "HUNGRIA", "HAVAI", "HELSINQUE"],
-          I: ["ITALIA", "ISLANDIA", "INDIA", "IRLANDA", "ISRAEL"],
-          J: ["JAPAO", "JAMAICA", "JOINVILLE", "JOAO PESSOA"],
-          K: ["KUWAIT", "KYOTO", "KIEV", "KIGALI"],
-          L: ["LUXEMBURGO", "LIBANO", "LISBOA", "LONDRES", "LIMA"],
-          M: ["MEXICO", "MARROCOS", "MANAUS", "MADRI", "MACEIO", "MILAO"],
-          N: ["NORUEGA", "NEPAL", "NATAL", "NIGERIA", "NAIROBI"],
-          O: ["OMA", "OSLO", "OLINDA", "OTTAWA"],
-          P: ["PORTUGAL", "PERU", "PARIS", "PORTO ALEGRE", "PANAMA", "PEQUIM"],
-          Q: ["QATAR", "QUEBEC", "QUITO"],
-          R: ["RUSSIA", "ROMENIA", "RECIFE", "RIO DE JANEIRO", "ROMA"],
-          S: ["SUECIA", "SUICA", "SALVADOR", "SEUL", "SIDNEY", "SANTIAGO"],
-          T: ["TURQUIA", "TAILANDIA", "TOQUIO", "TORONTO", "TUNISIA"],
-          U: ["URUGUAI", "UGANDA", "UBERLANDIA", "UCRANIA"],
-          V: ["VENEZUELA", "VIETNA", "VITORIA", "VIENA", "VARSOVIA"],
-          W: ["WASHINGTON", "WALES", "WELLINGTON", "WUHAN"],
-          X: ["XANGAI", "XIQUE-XIQUE", "XIAN"],
-          Y: ["YOKOHAMA", "YORK", "YAUNDE"],
-          Z: ["ZAMBIA", "ZIMBABUE", "ZURIQUE", "ZAGREB"],
-        },
-        animal: {
-          A: ["ANTA", "ARARA", "ABELHA", "AGUIA", "AVESTRUZ", "ALCE", "ARANHA"],
-          B: ["BALEIA", "BESOURO", "BODE", "BURRO", "BUFALO", "BORBOLETA", "BABUINO"],
-          C: ["CAVALO", "CAMELO", "CORUJA", "CACHORRO", "COBRA", "COELHO", "CAPIVARA"],
-          D: ["DROMEDARIO", "DONINHA", "DRAGAO", "DELFIM", "DINOSSAURO"],
-          E: ["ELEFANTE", "ESQUILO", "EMA", "ENGUIA", "ESCORPIAO"],
-          F: ["FOCA", "FALCAO", "FURAO", "FORMIGA", "FAISAO", "FLAMINGO"],
-          G: ["GATO", "GIRAFA", "GOLFINHO", "GALO", "GALINHA", "GAMBA", "GAVIAO"],
-          H: ["HIPOPOTAMO", "HIENA", "HAMSTER", "HARPIA"],
-          I: ["IGUANA", "IMPALA", "INHAMBU", "IENA"],
-          J: ["JACARE", "JAGUATIRICA", "JABUTI", "JUMENTO", "JOANINHA"],
-          K: ["KIWI", "KRILL", "KOALA"],
-          L: ["LEAO", "LOBO", "LONTRA", "LAGARTO", "LEOPARDO", "LHAMA"],
-          M: ["MACACO", "MORCEGO", "MORSA", "MULA", "MICO", "MARRECO"],
-          N: ["NAJA", "NARVAL", "NAMBU", "NUTRIA"],
-          O: ["ONCA", "OVELHA", "OURICO", "ORCA", "OSGA"],
-          P: ["PATO", "PANDA", "PINGUIM", "PORCO", "PAVAO", "PANTERA", "POLVO"],
-          Q: ["QUATI", "QUERO-QUERO", "QUOKKA"],
-          R: ["RATO", "RAPOSA", "RINOCERONTE", "RA", "RENA"],
-          S: ["SAPO", "SARDINHA", "SURICATE", "SALMAO", "SAGUIN"],
-          T: ["TATU", "TIGRE", "TUCANO", "TOURO", "TARTARUGA", "TOPEIRA"],
-          U: ["URSO", "URUBU", "UNICORNIO", "URUTU"],
-          V: ["VACA", "VEADO", "VIUVA-NEGRA", "VESPA", "VAMPIRO"],
-          W: ["WALLABY", "WOMBAT", "WAPITI"],
-          X: ["XIMANGO", "XARU", "XENOPUS"],
-          Y: ["YAK", "YORKSHIRE"],
-          Z: ["ZEBRA", "ZANGAO", "ZORRILHO", "ZORRO"],
-        },
-        fruta: {
-          A: ["ABACAXI", "ACEROLA", "AMORA", "ABACATE", "AMEIXA", "ATEMOIA"],
-          B: ["BANANA", "BERGAMOTA", "BURITI", "BACURI"],
-          C: ["CEREJA", "COCO", "CAJU", "CARAMBOLA", "CAQUI", "CUPUACU"],
-          D: ["DAMASCO", "DENDE", "DURIAN"],
-          E: ["EMBAUBA", "ESPINAFRE", "FIGO"],
-          F: ["FIGO", "FRAMBOESA", "FEIJOA", "FRUTA-DO-CONDE"],
-          G: ["GOIABA", "GRAVIOLA", "GROSELHA", "GENIPAPO"],
-          H: ["HERA", "HORTELA"],
-          I: ["INGA", "IMBU"],
-          J: ["JAMBO", "JABUTICABA", "JACA", "JENIPAPO"],
-          K: ["KIWI", "KINKAN", "KUMQUAT"],
-          L: ["LIMAO", "LARANJA", "LICHIA", "LIMA"],
-          M: ["MANGA", "MELANCIA", "MORANGO", "MARACUJA", "MACA", "MELAO"],
-          N: ["NECTARINA", "NESPERA", "NONI"],
-          O: ["OLIVEIRA", "OITI"],
-          P: ["PERA", "PESSEGO", "PITANGA", "PITAYA", "PEQUI"],
-          Q: ["QUIABO", "QUINCE"],
-          R: ["ROMA", "RAMBAI"],
-          S: ["SERIGUELA", "SAPOTI", "SORVA", "SIRIGUELA"],
-          T: ["TANGERINA", "TAMARA", "TOMATE", "TAMARINDO"],
-          U: ["UVA", "UMBU", "UVAIA"],
-          V: ["VAGEM", "VELUDO"],
-          W: ["WALNUT"],
-          X: ["XIXA", "XEREZ"],
-          Y: ["YUZU", "YANGMEI"],
-          Z: ["ZIMBRO", "ZAPOTE"],
-        },
-        objeto: {
-          A: ["ANEL", "APITO", "ALICATE", "ABAJUR", "AGULHA", "ANCORA"],
-          B: ["BOLA", "BULE", "BUSSOLA", "BOLSA", "BALDE", "BOTA"],
-          C: ["CADEIRA", "COPO", "CADERNO", "COLHER", "CHAVE", "CAMA"],
-          D: ["DADO", "DETECTOR", "DIARIO", "DISCO", "DRONE"],
-          E: ["ESCADA", "ESPELHO", "ENVELOPE", "ESPONJA", "ESTOJO"],
-          F: ["FACA", "FUNIL", "FLAUTA", "FERRO", "FIO", "FOGAO"],
-          G: ["GARFO", "GAVETA", "GUITARRA", "GIZ", "GAIOLA"],
-          H: ["HARPA", "HOLOFOTE", "HIDRANTE", "HELICOPTERO"],
-          I: ["IMA", "ISQUEIRO", "INCENSARIO"],
-          J: ["JARRA", "JANELA", "JOYSTICK", "JORNAL"],
-          K: ["KART", "KEYBOARD", "KIT"],
-          L: ["LAPIS", "LANTERNA", "LIXEIRA", "LIVRO", "LUPA"],
-          M: ["MESA", "MARTELO", "MOCHILA", "MALA", "MICROFONE"],
-          N: ["NAVIO", "NAVALHA", "NOTEBOOK"],
-          O: ["OCULOS", "ODRE", "OCARINA"],
-          P: ["PANELA", "PENTE", "PINCEL", "PRATO", "PORTA"],
-          Q: ["QUADRO", "QUEBRA-CABECA", "QUIMONO"],
-          R: ["RELOGIO", "RADIO", "REGUA", "RODA", "ROUPA"],
-          S: ["SOFA", "SERRA", "SACOLA", "SAPATO", "SINO"],
-          T: ["TELEFONE", "TESOURA", "TAPETE", "TECLADO", "TELA"],
-          U: ["URNA", "UNIFORME", "USINA"],
-          V: ["VASO", "VELA", "VIOLAO", "VIDRO", "VASSOURA"],
-          W: ["WEBCAM", "WALKIE-TALKIE", "WOK"],
-          X: ["XICARA", "XILOFONE", "XADREZ"],
-          Y: ["YACHT", "YOYO", "YARN"],
-          Z: ["ZIPER", "ZINCO", "ZARELHO"],
-        },
-        cor: {
-          A: ["AZUL", "AMARELO", "AMBAR", "AMEIXA", "AQUA"],
-          B: ["BRANCO", "BEGE", "BORDO", "BRONZE"],
-          C: ["CINZA", "CORAL", "CARAMELO", "CIANO", "CREME"],
-          D: ["DOURADO", "DAMASCO", "DIAMANTE"],
-          E: ["ESMERALDA", "ESCARLATE", "EBANO"],
-          F: ["FERRUGEM", "FUCSIA", "FLAMINGO"],
-          G: ["GRENA", "GELO", "GRAFITE"],
-          H: ["HEMATITA", "HORTENCIA", "HALO"],
-          I: ["INDIGO", "MARFIM", "IRIS"],
-          J: ["JADE", "JAMBO", "JEANS"],
-          K: ["KHAKI"],
-          L: ["LILAS", "LARANJA", "LAVANDA", "LIMAO"],
-          M: ["MARROM", "MOSTARDA", "MAGENTA", "MARFIM"],
-          N: ["NAVAL", "NEVE", "NIQUEL"],
-          O: ["OCRE", "OURO", "OLIVA"],
-          P: ["PRATA", "PESSEGO", "PEROLA", "PRETO"],
-          Q: ["QUARTZO", "QUEIMADO", "QUINA"],
-          R: ["ROSA", "ROXO", "RUBI"],
-          S: ["SALMAO", "SEPIA", "SAFIRA"],
-          T: ["TURQUESA", "TERRACOTA", "TOPAZIO"],
-          U: ["UVA", "ULTRAVIOLETA", "UMBRA"],
-          V: ["VIOLETA", "VERDE", "VINHO", "VERMELHO"],
-          W: ["WHITE"],
-          X: ["XADREZ", "XISTO"],
-          Y: ["YELLOW"],
-          Z: ["ZINCO", "ZAFIRA", "ZARCAO"],
-        },
-        profissao: {
-          A: ["ARQUITETO", "ADVOGADO", "ATOR", "ATRIZ", "AGRONOMO", "ALFAIATE"],
-          B: ["BOMBEIRO", "BIOLOGO", "BANCARIO", "BARBEIRO"],
-          C: ["COZINHEIRO", "CARPINTEIRO", "CANTOR", "CONTADOR", "CHEF"],
-          D: ["DENTISTA", "DETETIVE", "DESIGNER", "DOUTOR"],
-          E: ["ENFERMEIRO", "ENGENHEIRO", "ESCRITOR", "ELETRICISTA"],
-          F: ["FOTOGRAFO", "FAZENDEIRO", "FARMACEUTICO", "FISICO"],
-          G: ["GARCOM", "GEOLOGO", "GARI", "GERENTE"],
-          H: ["HISTORIADOR", "HOTELARIA", "HERBALISTA"],
-          I: ["ILUSTRADOR", "INSPETOR", "INTERPRETE", "INFORMATICO"],
-          J: ["JORNALISTA", "JUIZ", "JARDINEIRO"],
-          K: ["KARATECA"],
-          L: ["LIXEIRO", "LOCUTOR", "LUTADOR", "LEILOEIRO"],
-          M: ["MEDICO", "MOTORISTA", "MECANICO", "MUSICO"],
-          N: ["NUTRICIONISTA", "NOTARIO", "NAVEGADOR"],
-          O: ["OPERADOR", "OFTALMOLOGISTA", "ORADOR"],
-          P: ["PROFESSOR", "PADEIRO", "PILOTO", "PINTOR", "POLICIAL"],
-          Q: ["QUIMICO", "QUIROPRAXISTA", "QUITUTEIRO"],
-          R: ["ROTEIRISTA", "REPORTER", "RECEPCIONISTA"],
-          S: ["SOLDADO", "SOCIOLOGO", "SERRALHEIRO", "SECRETARIO"],
-          T: ["TAXISTA", "TRADUTOR", "TECNICO"],
-          U: ["URBANISTA", "UFOLOGO", "URDIDOR"],
-          V: ["VETERINARIO", "VENDEDOR", "VIGILANTE"],
-          W: ["WEBDESIGNER", "WELDER", "WRITER"],
-          X: ["XILOGRAVADOR", "XERIFE", "XADREZISTA"],
-          Y: ["YOUTUBER"],
-          Z: ["ZELADOR", "ZOOTECNISTA", "ZAGUEIRO"],
-        },
-      };
-
-      function checkDictionaryAndHeuristics(rawWord, categoryId, letter) {
-        const clean = String(rawWord || "").trim();
-        const target = normalizeText(letter).slice(0, 1);
-        if (!clean || !target) return { status: "invalid", reason: "Vazia" };
-        const norm = normalizeText(clean);
-        const lettersOnly = norm.replace(/[^A-Z]/g, "");
-        if (lettersOnly.length < 2) return { status: "invalid", reason: "Letra solta" };
-        if (!norm.startsWith(target)) return { status: "invalid", reason: "Letra errada" };
-        if (/^(.)\1+$/.test(lettersOnly)) return { status: "invalid", reason: "Repetição" };
-        const dictList = BUILTIN_DICTIONARY[categoryId]?.[target] || [];
-        const inDict = dictList.some((entry) => normalizeText(entry) === norm);
-        if (inDict) return { status: "valid", reason: "Dicionário" };
-        return { status: "review", reason: "Conferir" };
-      }
+        function getEffectiveParticipants(roomState) {
+          const active = Array.isArray(roomState.activeUsers) ? roomState.activeUsers : [];
+          if (roomState.gameMode === "solo") {
+            const adminInActive = active.find((u) => u.role === "admin");
+            if (adminInActive) return [adminInActive];
+            if (currentUser?.role === "admin") return [currentUser];
+            return [];
+          }
+          if (roomState.adminPlaysToo) return active;
+          return active.filter((u) => u.role !== "admin");
+        }
 
         function computeRoundBreakdown(roomState, letter) {
           const participants = getEffectiveParticipants(roomState);
@@ -914,13 +701,13 @@
           const overrides = roomState.overrides || {};
           const target = normalizeText(letter).slice(0, 1);
 
+          // Conta ocorrências de respostas válidas por categoria entre os participantes
           const countsByCat = {};
           CATEGORIES.forEach((cat) => {
             countsByCat[cat.id] = {};
             participants.forEach((p) => {
               const raw = (submissions[p.id]?.[cat.id] || "").trim();
-              const check = checkDictionaryAndHeuristics(raw, cat.id, target);
-              if (check.status === "valid" || check.status === "review") {
+              if (isValidWordForLetter(raw, target)) {
                 const key = normalizeText(raw);
                 countsByCat[cat.id][key] = (countsByCat[cat.id][key] || 0) + 1;
               }
@@ -936,16 +723,14 @@
 
             CATEGORIES.forEach((cat) => {
               const raw = (userAns[cat.id] || "").trim();
-              const check = checkDictionaryAndHeuristics(raw, cat.id, target);
-              const isValid = check.status === "valid";
-              const needsReview = check.status === "review";
+              const isValid = isValidWordForLetter(raw, target);
               const key = normalizeText(raw);
-              const isRepeated = (isValid || needsReview) && (countsByCat[cat.id][key] || 0) > 1;
-              const autoPts = check.status === "invalid" ? 0 : isRepeated ? 5 : 10;
+              const isRepeated = isValid && (countsByCat[cat.id][key] || 0) > 1;
+              const autoPts = !isValid ? 0 : isRepeated ? 5 : 10;
               const overrideVal = userOverrides[cat.id];
               const pts = typeof overrideVal === "number" ? overrideVal : autoPts;
 
-              breakdown[cat.id] = { raw, isValid, needsReview, reason: check.reason, isRepeated, autoPts, pts };
+              breakdown[cat.id] = { raw, isValid, isRepeated, autoPts, pts };
               total += pts;
             });
 
@@ -955,32 +740,18 @@
           return byUser;
         }
 
-        function scoreAnswersForUser(letter, userAnswers = {}, overrides = {}) {
-          const target = normalizeText(letter).slice(0, 1);
-          const breakdown = {};
-          let total = 0;
-          CATEGORIES.forEach((cat) => {
-            const raw = (userAnswers[cat.id] || "").trim();
-            const check = checkDictionaryAndHeuristics(raw, cat.id, target);
-            const autoPts = check.status === "invalid" ? 0 : 10;
-            const overrideVal = overrides[cat.id];
-            const pts = typeof overrideVal === "number" ? overrideVal : autoPts;
-            breakdown[cat.id] = { raw, isValid: check.status === "valid", needsReview: check.status === "review", reason: check.reason, pts };
-            total += pts;
-          });
-          return { total, breakdown };
-        }
-
         function finalizeRoundState(currentRoom) {
           const participants = getEffectiveParticipants(currentRoom);
           const computed = computeRoundBreakdown(currentRoom, currentRoom.currentLetter);
           const nextScores = { ...(currentRoom.scores || {}) };
           const roundSummary = [];
+
           participants.forEach((p) => {
             const { total, breakdown } = computed[p.id] || { total: 0, breakdown: {} };
             nextScores[p.id] = (nextScores[p.id] || 0) + total;
             roundSummary.push({ userId: p.id, name: p.name, avatar: p.avatar || "adult_alt", total, breakdown });
           });
+
           const isLastRound = currentRoom.roundNumber >= currentRoom.totalRounds;
           const nextHistory = [
             ...(currentRoom.history || []),
@@ -991,6 +762,7 @@
               results: roundSummary,
             },
           ];
+
           return {
             ...currentRoom,
             phase: isLastRound ? "finished" : "review",
@@ -1052,12 +824,8 @@
           const uClean = loginUsername.trim().toLowerCase();
           const pClean = loginPassword.trim();
           const found = users.find((u) => u.username.toLowerCase() === uClean && u.password === pClean);
-          if (!found) {
-            setLoginError("Usuário ou senha inválidos.");
-            return;
-          }
-          setLoginUsername("");
-          setLoginPassword("");
+          if (!found) { setLoginError("Usuário ou senha inválidos."); return; }
+          setLoginUsername(""); setLoginPassword("");
           completeLogin(found, rememberMeOnLogin, loginAvatar);
         }
 
@@ -1089,8 +857,7 @@
           const latestRoom = roomRef.current || room;
           const nextActive = (latestRoom.activeUsers || []).filter((u) => u.id !== currentUser.id);
           broadcastRoom({ ...latestRoom, activeUsers: nextActive });
-          setCurrentUser(null);
-          setActiveTab("game");
+          setCurrentUser(null); setActiveTab("game");
           showToast("Você saiu da sala.");
         }
 
@@ -1108,8 +875,7 @@
             showToast("Todas as rodadas já foram concluídas. Reinicie para jogar de novo.");
             return;
           }
-          setAnswers({});
-          setActiveTab("game");
+          setAnswers({}); setActiveTab("game");
           broadcastRoom({ ...room, phase: "spinning", submissions: {}, overrides: {} });
         }
 
@@ -1210,13 +976,35 @@
           if (!isAdmin) return;
           const lastHistory = (room.history || [])[room.history.length - 1];
           const reviewLetter = (room.currentLetter || lastHistory?.letter || rouletteLetter || "").trim().toUpperCase();
-          const userAns = room.submissions?.[userId] || {};
-          const userOverrides = room.overrides?.[userId] || {};
-          const { breakdown } = scoreAnswersForUser(reviewLetter, userAns, userOverrides);
-          const delta = pts - (breakdown[catId]?.pts ?? 0);
+          const computed = computeRoundBreakdown(room, reviewLetter);
+          const currentPts = computed[userId]?.breakdown?.[catId]?.pts ?? 0;
+          const delta = pts - currentPts;
+          if (delta === 0) return;
+
+          const nextOverrides = {
+            ...(room.overrides || {}),
+            [userId]: { ...(room.overrides?.[userId] || {}), [catId]: pts },
+          };
+
+          const nextHistory = [...(room.history || [])];
+          if (nextHistory.length > 0) {
+            const lastIdx = nextHistory.length - 1;
+            const last = nextHistory[lastIdx];
+            const nextResults = (last.results || []).map((r) => {
+              if (r.userId !== userId) return r;
+              const nextBreakdown = { ...(r.breakdown || {}) };
+              const prevCat = nextBreakdown[catId] || { raw: "", isValid: false, isRepeated: false, autoPts: 0, pts: 0 };
+              nextBreakdown[catId] = { ...prevCat, pts };
+              const nextTotal = CATEGORIES.reduce((acc, c) => acc + (nextBreakdown[c.id]?.pts ?? 0), 0);
+              return { ...r, breakdown: nextBreakdown, total: nextTotal };
+            });
+            nextHistory[lastIdx] = { ...last, results: nextResults };
+          }
+
           broadcastRoom({
             ...room,
-            overrides: { ...(room.overrides || {}), [userId]: { ...userOverrides, [catId]: pts } },
+            overrides: nextOverrides,
+            history: nextHistory,
             scores: { ...(room.scores || {}), [userId]: Math.max(0, (room.scores?.[userId] || 0) + delta) },
           });
         }
@@ -1235,18 +1023,14 @@
             <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-amber-50 to-orange-50 flex items-center justify-center p-4">
               <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-100 p-6 space-y-5">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow text-2xl">
-                    {getAvatarEmoji(loginAvatar)}
-                  </div>
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow text-2xl">{getAvatarEmoji(loginAvatar)}</div>
                   <div>
                     <h1 className="text-xl font-bold text-slate-900">Adedonha em Família</h1>
                     <p className="text-xs text-slate-500">Sala <span className="font-semibold text-emerald-700">{room.roomCode}</span> • {cloudBadgeText}</p>
                   </div>
                 </div>
                 {isInviteLink && (
-                  <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900">
-                    Link de convite para convidados: digite seu usuário e senha para entrar.
-                  </div>
+                  <div className="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-xs text-sky-900">Link de convite para convidados: digite seu usuário e senha para entrar.</div>
                 )}
                 {showSavedShortcut ? (
                   <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 space-y-3">
@@ -1265,9 +1049,7 @@
                       <button type="button" onClick={handleContinueRemembered} className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition">
                         <LogIn size={18} /> Continuar como {rememberedUser.name}
                       </button>
-                      <button type="button" onClick={() => setForceFullLogin(true)} className="px-3 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">
-                        Trocar
-                      </button>
+                      <button type="button" onClick={() => setForceFullLogin(true)} className="px-3 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">Trocar</button>
                     </div>
                   </div>
                 ) : (
@@ -1344,9 +1126,7 @@
             <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
               <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm text-xl">
-                    {getAvatarEmoji(currentUser.avatar)}
-                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm text-xl">{getAvatarEmoji(currentUser.avatar)}</div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h1 className="font-bold text-base sm:text-lg text-slate-900">Adedonha em Família</h1>
@@ -1354,32 +1134,18 @@
                         <Radio size={12} /> {cloudStatus === "online" ? "Firestore Ao vivo" : "Ao vivo"}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500">
-                      {isAdmin ? "Administrador" : currentUser.name} • {loggedCount} logado(s) • Rodada {room.roundNumber}/{room.totalRounds} • Sala {room.roomCode}
-                    </p>
+                    <p className="text-xs text-slate-500">{isAdmin ? "Administrador" : currentUser.name} • {loggedCount} logado(s) • Rodada {room.roundNumber}/{room.totalRounds} • Sala {room.roomCode}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {isAdmin && (
-                    <button type="button" onClick={() => setActiveTab("admin")} className={`p-2.5 rounded-xl border transition ${activeTab === "admin" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Painel do Administrador">
-                      <Sliders size={18} />
-                    </button>
+                    <button type="button" onClick={() => setActiveTab("admin")} className={`p-2.5 rounded-xl border transition ${activeTab === "admin" ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Painel do Administrador"><Sliders size={18} /></button>
                   )}
-                  <button type="button" onClick={() => setActiveTab("game")} className={`p-2.5 rounded-xl border transition ${activeTab === "game" ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Jogo">
-                    <Play size={18} />
-                  </button>
-                  <button type="button" onClick={() => setActiveTab("ranking")} className={`p-2.5 rounded-xl border transition ${activeTab === "ranking" ? "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Placar e Pódio">
-                    <Trophy size={18} />
-                  </button>
-                  <button type="button" onClick={() => setActiveTab("history")} className={`p-2.5 rounded-xl border transition ${activeTab === "history" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Histórico">
-                    <History size={18} />
-                  </button>
-                  <button type="button" onClick={() => setSoundEnabled((s) => !s)} className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50" title={soundEnabled ? "Desativar som" : "Ativar som"}>
-                    {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-                  </button>
-                  <button type="button" onClick={handleLogout} className="p-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100" title="Sair">
-                    <LogOut size={18} />
-                  </button>
+                  <button type="button" onClick={() => setActiveTab("game")} className={`p-2.5 rounded-xl border transition ${activeTab === "game" ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Jogo"><Play size={18} /></button>
+                  <button type="button" onClick={() => setActiveTab("ranking")} className={`p-2.5 rounded-xl border transition ${activeTab === "ranking" ? "bg-amber-500 text-white border-amber-500" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Placar e Pódio"><Trophy size={18} /></button>
+                  <button type="button" onClick={() => setActiveTab("history")} className={`p-2.5 rounded-xl border transition ${activeTab === "history" ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`} title="Histórico"><History size={18} /></button>
+                  <button type="button" onClick={() => setSoundEnabled((s) => !s)} className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50" title={soundEnabled ? "Desativar som" : "Ativar som"}>{soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
+                  <button type="button" onClick={handleLogout} className="p-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100" title="Sair"><LogOut size={18} /></button>
                 </div>
               </div>
             </header>
@@ -1388,24 +1154,17 @@
               {cloudStatus === "error" && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-900 flex items-start gap-2.5">
                   <Info size={18} className="shrink-0 mt-0.5 text-amber-700" />
-                  <div>
-                    <span className="font-semibold">Atenção nas regras do Firestore:</span> o projeto <span className="font-mono">adedonha-familia</span> está conectado, mas o Firestore bloqueou leitura/escrita. Em Regras do Firestore, habilite o modo de teste para a família.
-                  </div>
+                  <div><span className="font-semibold">Atenção nas regras do Firestore:</span> o projeto <span className="font-mono">adedonha-familia</span> está conectado, mas o Firestore bloqueou leitura/escrita. Em Regras do Firestore, habilite o modo de teste para a família.</div>
                 </div>
               )}
 
               <section className="bg-white rounded-3xl border border-slate-200 p-4 shadow-sm space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Users size={18} className="text-emerald-600" />
-                    <h2 className="text-sm font-bold text-slate-900">Participantes na sala ({(room.activeUsers || []).length})</h2>
-                  </div>
+                  <div className="flex items-center gap-2"><Users size={18} className="text-emerald-600" /><h2 className="text-sm font-bold text-slate-900">Participantes na sala ({(room.activeUsers || []).length})</h2></div>
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                     <span className="text-[11px] text-slate-500 mr-1">Meu ícone:</span>
                     {AVATAR_OPTIONS.slice(0, 10).map((av) => (
-                      <button key={av.id} type="button" onClick={() => handleChangeMyAvatar(av.id)} title={av.label} className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${currentUser.avatar === av.id ? "bg-emerald-100 border-emerald-600" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}`}>
-                        {av.emoji}
-                      </button>
+                      <button key={av.id} type="button" onClick={() => handleChangeMyAvatar(av.id)} title={av.label} className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border ${currentUser.avatar === av.id ? "bg-emerald-100 border-emerald-600" : "bg-slate-50 border-slate-200 hover:bg-slate-100"}`}>{av.emoji}</button>
                     ))}
                   </div>
                 </div>
@@ -1429,18 +1188,12 @@
                   <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-                          <Shield size={14} /> Controle do Administrador
-                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full"><Shield size={14} /> Controle do Administrador</span>
                         <h2 className="text-lg font-bold text-slate-900 mt-1.5">Configurar Tempo, Rodadas e Iniciar Sorteio</h2>
                       </div>
                       <div className="flex gap-2">
-                        <button type="button" onClick={handleCopyInvite} className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
-                          <Share2 size={14} /> Copiar convite (convidados)
-                        </button>
-                        <button type="button" onClick={handleCopyLogins} className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5">
-                          <Copy size={14} /> Copiar logins
-                        </button>
+                        <button type="button" onClick={handleCopyInvite} className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"><Share2 size={14} /> Copiar convite (convidados)</button>
+                        <button type="button" onClick={handleCopyLogins} className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"><Copy size={14} /> Copiar logins</button>
                       </div>
                     </div>
 
@@ -1473,9 +1226,7 @@
                       <label className="text-sm font-semibold text-slate-800 flex items-center gap-1.5"><Clock size={16} className="text-slate-600" /> Tempo da Rodada (em minutos)</label>
                       <div className="flex flex-wrap gap-2">
                         {[1, 2, 3, 5, 10].map((min) => (
-                          <button key={min} type="button" onClick={() => broadcastRoom({ ...room, durationMinutes: min, timeLeftSeconds: min * 60 })} className={`px-4 py-2 rounded-xl text-sm font-semibold border transition ${room.durationMinutes === min ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}>
-                            {min} min
-                          </button>
+                          <button key={min} type="button" onClick={() => broadcastRoom({ ...room, durationMinutes: min, timeLeftSeconds: min * 60 })} className={`px-4 py-2 rounded-xl text-sm font-semibold border transition ${room.durationMinutes === min ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"}`}>{min} min</button>
                         ))}
                       </div>
                     </div>
@@ -1554,10 +1305,8 @@
                           {room.phase === "spinning" ? rouletteLetter : room.currentLetter || "—"}
                         </div>
                         <div>
-                          <p className="font-bold text-slate-900 text-lg">
-                            {room.phase === "lobby" ? "Aguardando o Administrador sortear a letra" : `Letra da rodada: ${room.currentLetter || rouletteLetter}`}
-                          </p>
-                          <p className="text-xs text-slate-500">{loggedCount} jogador(es) ativo(s) • Pontuação oficial: 0 / 5 / 10</p>
+                          <p className="font-bold text-slate-900 text-lg">{room.phase === "lobby" ? "Aguardando o Administrador sortear a letra" : `Letra da rodada: ${room.currentLetter || rouletteLetter}`}</p>
+                          <p className="text-xs text-slate-500">{loggedCount} jogador(es) ativo(s) • Única: 10 pts • Repetida: 5 pts • Inválida: 0 pts</p>
                         </div>
                       </div>
                     </div>
@@ -1579,14 +1328,14 @@
                     <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       {CATEGORIES.map((cat) => {
                         const val = answers[cat.id] || "";
-                        const isValidNow = Boolean(val.trim()) && normalizeText(val).startsWith(normalizeText(room.currentLetter).slice(0, 1));
+                        const isValidNow = isValidWordForLetter(val, room.currentLetter);
                         return (
                           <div key={cat.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
                             <div className="flex items-center justify-between">
                               <label className="text-xs font-bold uppercase tracking-wider text-slate-600">{cat.label}</label>
                               {val.trim() && (
                                 <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${isValidNow ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
-                                  {isValidNow ? "Letra ok" : "Letra diferente"}
+                                  {isValidNow ? "Palavra ok" : "Letra/tamanho inválido"}
                                 </span>
                               )}
                             </div>
@@ -1613,27 +1362,18 @@
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {CATEGORIES.map((cat) => {
-                                  const item = breakdown[cat.id] || { raw: "", isValid: false, needsReview: false, pts: 0 };
+                                  const item = breakdown[cat.id] || { raw: "", isValid: false, isRepeated: false, pts: 0 };
                                   const isZero = item.pts === 0;
-                                  const isReview = Boolean(item.needsReview) && typeof (room.overrides?.[p.id]?.[cat.id]) !== "number";
-                                  const suggestion = (isZero || isReview) ? getEducationalSuggestion(reviewLetter, cat.id) : null;
-                                  const badgeText = isReview
-                                    ? `Conferir • ${item.pts} pts`
-                                    : item.pts === 10
-                                      ? "Única • 10 pts"
-                                      : item.pts === 5
-                                        ? "Repetida • 5 pts"
-                                        : `${item.reason || "Inválida/Vazia"} • 0 pts`;
+                                  const suggestion = isZero ? getEducationalSuggestion(reviewLetter, cat.id, item.raw) : null;
+                                  const badgeText = item.pts === 10 ? "Única • 10 pts" : item.pts === 5 ? "Repetida • 5 pts" : "Inválida/Vazia • 0 pts";
                                   return (
                                     <div key={cat.id} className="rounded-2xl border border-slate-200 p-3.5 space-y-1.5 bg-slate-50/50">
                                       <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-bold uppercase tracking-wider text-slate-600">{cat.label}</span>
-                                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isReview ? "bg-sky-100 text-sky-800" : item.pts === 10 ? "bg-emerald-100 text-emerald-800" : item.pts === 5 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"}`}>
-                                          {badgeText}
-                                        </span>
+                                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${item.pts === 10 ? "bg-emerald-100 text-emerald-800" : item.pts === 5 ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-700"}`}>{badgeText}</span>
                                       </div>
                                       <p className={`text-sm font-semibold ${isZero ? "line-through text-rose-600" : "text-slate-900"}`}>{item.raw || "(sem resposta)"}</p>
-                                      {(isZero || isReview) && suggestion && (
+                                      {isZero && suggestion && (
                                         <p className="text-xs text-emerald-700 font-medium flex items-center gap-1"><BookOpen size={13} /> Sugestão para aprender: <span className="font-bold">{suggestion}</span></p>
                                       )}
                                       {isAdmin && (
@@ -1653,6 +1393,8 @@
                       </section>
                     );
                   })()}
+                </div>
+              )}
 
               {activeTab === "ranking" && (
                 <section className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
