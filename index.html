@@ -462,6 +462,8 @@
           scores: {},
           submissions: {},
           overrides: {},
+          memoryApproved: {},
+          memoryRejected: {},
           history: [],
           updatedAt: Date.now(),
         };
@@ -743,7 +745,7 @@
           cidadePais: {
             A: ["ALEMANHA", "ARGENTINA", "ARACAJU", "ANGOLA", "AUSTRALIA", "AUSTRIA", "ATENAS", "ALAGOAS", "AMAPA", "AMAZONAS"],
             B: ["BRASIL", "BELGICA", "BELEM", "BOLIVIA", "BERLIM", "BOGOTA", "BUENOS AIRES", "BAHIA", "BARCELONA"],
-            C: ["CANADA", "CHILE", "CURITIBA", "CHINA", "COLOMBIA", "CROACIA", "CAIRO", "CEARA", "CAMPINAS"],
+            C: ["CANADA", "CHILE", "CURITIBA", "CHINA", "COLOMBIA", "CROACIA", "CAIRO", "CEARA", "CAMPINAS", "CATAR"],
             D: ["DINAMARCA", "DUBAI", "DOHA", "DAMASCO"],
             E: ["ESPANHA", "EGITO", "ESCOCIA", "EQUADOR", "ESTONIA", "ESTOCOLMO", "EUA", "ESTADOS UNIDOS"],
             F: ["FRANCA", "FINLANDIA", "FORTALEZA", "FLORIANOPOLIS", "FOZ DO IGUACU"],
@@ -910,22 +912,39 @@
           },
         };
 
-        function checkAnswerStrict(rawWord, categoryId, letter) {
+        function getMemoryKey(categoryId, letter, rawWord) {
+          const target = normalizeText(letter).slice(0, 1);
+          const norm = normalizeText(rawWord);
+          return `${categoryId}:${target}:${norm}`;
+        }
+
+        function checkAnswerStrict(rawWord, categoryId, letter, roomState) {
           const clean = String(rawWord || "").trim();
           const target = normalizeText(letter).slice(0, 1);
-          if (!clean || !target) return { valid: false, reason: "Vazia" };
+          if (!clean || !target) return { valid: false, reason: "Vazia", source: "rule" };
           const norm = normalizeText(clean);
           const lettersOnly = norm.replace(/[^A-Z]/g, "");
-          if (lettersOnly.length < 2) return { valid: false, reason: "Incompleta" };
-          if (!norm.startsWith(target)) return { valid: false, reason: "Letra errada" };
-          if (/^(.)\1+$/.test(lettersOnly)) return { valid: false, reason: "Inválida" };
+          if (lettersOnly.length < 2) return { valid: false, reason: "Incompleta", source: "rule" };
+          if (!norm.startsWith(target)) return { valid: false, reason: "Letra errada", source: "rule" };
+          if (/^(.)\1+$/.test(lettersOnly)) return { valid: false, reason: "Inválida", source: "rule" };
 
           const dictList = BUILTIN_DICTIONARY[categoryId]?.[target] || [];
           const inDict = dictList.some((entry) => normalizeText(entry) === norm);
-          if (inDict) return { valid: true, reason: "Dicionário" };
+          if (inDict) return { valid: true, reason: "Dicionário", source: "dict" };
+
+          // Verifica memória da família apenas para Nome e Profissão
+          if (categoryId === "nome" || categoryId === "profissao") {
+            const mKey = getMemoryKey(categoryId, target, norm);
+            if (roomState?.memoryRejected?.[mKey]) {
+              return { valid: false, reason: "Errada (Memória)", source: "memory_rejected" };
+            }
+            if (roomState?.memoryApproved?.[mKey]) {
+              return { valid: true, reason: "Certa (Memória)", source: "memory_approved" };
+            }
+          }
 
           // Exige correspondência no dicionário da categoria + letra (evita "Qua", "Quilombolas" em profissão etc.)
-          return { valid: false, reason: "Fora da lista" };
+          return { valid: false, reason: "Fora da lista", source: "unknown" };
         }
 
         function computeRoundBreakdown(roomState, letter) {
@@ -939,7 +958,7 @@
             countsByCat[cat.id] = {};
             participants.forEach((p) => {
               const raw = (submissions[p.id]?.[cat.id] || "").trim();
-              const check = checkAnswerStrict(raw, cat.id, target);
+              const check = checkAnswerStrict(raw, cat.id, target, roomState);
               if (check.valid) {
                 const key = normalizeText(raw);
                 countsByCat[cat.id][key] = (countsByCat[cat.id][key] || 0) + 1;
@@ -956,14 +975,14 @@
 
             CATEGORIES.forEach((cat) => {
               const raw = (userAns[cat.id] || "").trim();
-              const check = checkAnswerStrict(raw, cat.id, target);
+              const check = checkAnswerStrict(raw, cat.id, target, roomState);
               const key = normalizeText(raw);
               const isRepeated = check.valid && (countsByCat[cat.id][key] || 0) > 1;
               const autoPts = !check.valid ? 0 : isRepeated ? 5 : 10;
               const overrideVal = userOverrides[cat.id];
               const pts = typeof overrideVal === "number" ? overrideVal : autoPts;
 
-              breakdown[cat.id] = { raw, autoValid: check.valid, isRepeated, reason: check.reason, pts };
+              breakdown[cat.id] = { raw, autoValid: check.valid, isRepeated, reason: check.reason, source: check.source, pts };
               total += pts;
             });
 
@@ -1226,6 +1245,48 @@
           const lines = users.map((u) => `${getAvatarEmoji(u.avatar)} ${u.name} (${u.role === "admin" ? "Admin" : "Jogador"}): login "${u.username}" / senha "${u.password}"`);
           navigator.clipboard?.writeText(lines.join("\n")).catch(() => {});
           showToast("Lista de logins copiada!");
+        }
+
+        function handleSetMemoryVerdict(catId, letter, rawWord, isApproved) {
+          if (!isAdmin) return;
+          if (catId !== "nome" && catId !== "profissao") return;
+          const clean = String(rawWord || "").trim();
+          const target = normalizeText(letter).slice(0, 1);
+          const norm = normalizeText(clean);
+          if (!norm || !target) return;
+          const mKey = getMemoryKey(catId, target, norm);
+          const nextApproved = { ...(room.memoryApproved || {}) };
+          const nextRejected = { ...(room.memoryRejected || {}) };
+          if (isApproved) {
+            nextApproved[mKey] = clean;
+            delete nextRejected[mKey];
+          } else {
+            nextRejected[mKey] = clean;
+            delete nextApproved[mKey];
+          }
+          const nextRoom = { ...room, memoryApproved: nextApproved, memoryRejected: nextRejected };
+          // Recalcula pontuação da rodada atual com a nova memória
+          const oldComp = computeRoundBreakdown(room, target);
+          const newComp = computeRoundBreakdown(nextRoom, target);
+          const nextScores = { ...(room.scores || {}) };
+          Object.keys(newComp).forEach((uid) => {
+            const delta = (newComp[uid]?.total || 0) - (oldComp[uid]?.total || 0);
+            if (delta !== 0) {
+              nextScores[uid] = Math.max(0, (nextScores[uid] || 0) + delta);
+            }
+          });
+          broadcastRoom({ ...nextRoom, scores: nextScores });
+          showToast(isApproved ? `"${clean}" salva como CERTA na memória!` : `"${clean}" salva como ERRADA na memória!`);
+        }
+
+        function handleRemoveMemoryEntry(mKey, fromApproved) {
+          if (!isAdmin) return;
+          const nextApproved = { ...(room.memoryApproved || {}) };
+          const nextRejected = { ...(room.memoryRejected || {}) };
+          if (fromApproved) delete nextApproved[mKey];
+          else delete nextRejected[mKey];
+          broadcastRoom({ ...room, memoryApproved: nextApproved, memoryRejected: nextRejected });
+          showToast("Item removido da memória.");
         }
 
         function handleOverridePoints(userId, catId, pts) {
@@ -1552,6 +1613,42 @@
                       </select>
                       <button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl px-4 py-2 text-sm flex items-center justify-center gap-1.5"><Plus size={16} /> Adicionar</button>
                     </form>
+                    <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5"><BookOpen size={16} className="text-emerald-600" /> Memória da Família (Nome e Profissão)</h4>
+                      <p className="text-xs text-slate-500">Palavras aprovadas ou rejeitadas pelo Administrador na revisão ficam salvas aqui e sincronizadas com a sala.</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                          <p className="text-xs font-bold text-emerald-800">Aceitas como certas ({Object.keys(room.memoryApproved || {}).length})</p>
+                          {Object.entries(room.memoryApproved || {}).length === 0 ? (
+                            <p className="text-[11px] text-slate-500">Nenhuma palavra salva ainda.</p>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {Object.entries(room.memoryApproved || {}).map(([k, val]) => (
+                                <span key={k} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-xs font-semibold text-emerald-900">
+                                  {val}
+                                  <button type="button" onClick={() => handleRemoveMemoryEntry(k, true)} className="text-rose-500 hover:text-rose-700 font-bold" title="Remover">×</button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-3 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-1.5">
+                          <p className="text-xs font-bold text-rose-800">Marcadas como erradas ({Object.keys(room.memoryRejected || {}).length})</p>
+                          {Object.entries(room.memoryRejected || {}).length === 0 ? (
+                            <p className="text-[11px] text-slate-500">Nenhuma palavra salva ainda.</p>
+                          ) : (
+                            <div className="flex flex-wrap gap-1.5">
+                              {Object.entries(room.memoryRejected || {}).map(([k, val]) => (
+                                <span key={k} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-rose-200 text-xs font-semibold text-rose-900">
+                                  {val}
+                                  <button type="button" onClick={() => handleRemoveMemoryEntry(k, false)} className="text-rose-500 hover:text-rose-700 font-bold" title="Remover">×</button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                     <form onSubmit={handleUpdateAdminPassword} className="pt-3 border-t border-slate-100 flex flex-wrap gap-2.5">
                       <input type="password" value={newAdminPassword} onChange={(e) => setNewAdminPassword(e.target.value)} placeholder="Nova senha do Administrador" className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-sm" />
                       <button type="submit" className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-1.5"><KeyRound size={15} /> Alterar senha Admin</button>
@@ -1649,12 +1746,24 @@
                                         <p className="text-xs text-slate-500 italic">Sem sugestão disponível (nenhuma opção cadastrada com a letra {reviewLetter || "—"})</p>
                                       )}
                                       {isAdmin && (
-                                        <div className="pt-1.5 flex gap-1.5">
-                                          {[0, 5, 10].map((pts) => (
-                                            <button key={pts} type="button" onClick={() => handleOverridePoints(p.id, cat.id, pts)} className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${item.pts === pts ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}>
-                                              {pts} pts
-                                            </button>
-                                          ))}
+                                        <div className="pt-1.5 space-y-1.5">
+                                          {(cat.id === "nome" || cat.id === "profissao") && item.raw && item.source !== "dict" && (
+                                            <div className="flex flex-wrap gap-1.5">
+                                              <button type="button" onClick={() => handleSetMemoryVerdict(cat.id, reviewLetter, item.raw, true)} className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${item.source === "memory_approved" ? "bg-emerald-600 text-white border-emerald-600" : "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"}`}>
+                                                Certo (salvar na memória)
+                                              </button>
+                                              <button type="button" onClick={() => handleSetMemoryVerdict(cat.id, reviewLetter, item.raw, false)} className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${item.source === "memory_rejected" ? "bg-rose-600 text-white border-rose-600" : "bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100"}`}>
+                                                Errado (salvar na memória)
+                                              </button>
+                                            </div>
+                                          )}
+                                          <div className="flex gap-1.5">
+                                            {[0, 5, 10].map((pts) => (
+                                              <button key={pts} type="button" onClick={() => handleOverridePoints(p.id, cat.id, pts)} className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${item.pts === pts ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"}`}>
+                                                {pts} pts
+                                              </button>
+                                            ))}
+                                          </div>
                                         </div>
                                       )}
                                     </div>
